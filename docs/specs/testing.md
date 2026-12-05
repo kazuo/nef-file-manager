@@ -52,8 +52,8 @@ These use the worked example in `system/overview.md` and are the main refactorin
 | `test_get_batch_exif_success` | Keep; extend (META-1 argv, dropped item) |
 | `test_get_image_datetime_valid/fallback/invalid` | Keep |
 | `test_create_folder` | Replace with real-fs version (patches `get_image_datetime`, `Path.exists`, `Path.mkdir`) |
-| `test_transfer_single_file_move` | Replace with real-fs version (mocks `shutil.move`) |
-| `test_transfer_single_file_copy_rsync` | Keep as unit; add real-fs/integration companion |
+| `test_transfer_single_file_move` | **Done (KD-8)**. Real-fs version |
+| `test_transfer_single_file_copy_rsync` | **Done (KD-8)**. Unit test of argv; real-rsync companions in `tests/test_kd8_atomic_replace.py` |
 | `test_get_mount_point`, `test_eject_volume_success` | Keep; extend |
 | `test_main_source_not_found_with_repr` | Replace: it patches `sys.exit`, so code keeps running past the exit, which hides bugs |
 | `test_main_source_with_trailing_space_fallback`, `test_main_source_without_strip` | **Done (KD-1)**. Replaced with real directories (they patch `Path.exists`/`resolve` with a call-order-dependent `side_effect`, brittle under refactor) |

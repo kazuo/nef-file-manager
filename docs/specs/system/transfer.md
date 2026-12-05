@@ -15,9 +15,10 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 - XFER-2 If metadata exists but has no valid date, DEST-4 applies: the group is skipped **silently** (no message, not counted as transferred). [BASELINE] [OPEN: should warn] (see KD-9)
 - XFER-3 Otherwise ALL files in the group are transferred into the date folder, preserving filenames (no renaming, no subfolder structure kept). [BASELINE]
 - XFER-4 Per file: print `Moving: <name> -> <dir>` or `Copying: <name> -> <dir>`. [BASELINE]
-- XFER-5 Move mode MUST use `shutil.move` after clearing macOS file flags (`os.chflags(src, 0)`); copy mode MUST use `rsync -ah <src> <dest>` and leave the source in place. [BASELINE]
-- XFER-6 If the destination file already exists and is a different file (XFER-10), it is **deleted first** (flags cleared), then replaced. There is no skip, rename, or compare. [BASELINE] [OPEN: overwrite intended?] (see KD-2, KD-8)
+- XFER-5 Move mode MUST use `shutil.move` after clearing macOS file flags (`os.chflags(src, 0)`); copy mode MUST use `rsync -ah <src> <temp>` and leave the source in place. Both write to the temp name from XFER-11. [BASELINE]
+- XFER-6 If the destination file already exists and is a different file (XFER-10), it is **replaced** (flags cleared just before the XFER-11 rename). There is no skip, rename, or compare. [BASELINE] [OPEN: overwrite intended?] (see KD-2)
 - XFER-10 If the destination exists and is the same file as the source (`os.path.samefile`: same path, symlink, or case-insensitive name match), the file MUST NOT be deleted or transferred; print `Skipping <name>: already at destination` and return `False` (not counted as transferred). [BASELINE] (fixed KD-1)
+- XFER-11 The new file MUST be written to `<dest_dir>/.<name>.partial` and then renamed over `<dest_dir>/<name>` with `os.replace`. An existing destination MUST remain intact until that rename. On failure, the temp file MUST be removed if the source still exists, and kept otherwise (it may be the only copy). [BASELINE] (fixed KD-8)
 - XFER-7 Any exception (including `rsync` non-zero exit) MUST be caught, printed as `Error transferring <name>: <err>`, and yield `False`; processing continues with the next file. [BASELINE]
 - XFER-8 Empty source directories are left behind in move mode. [BASELINE]
 - XFER-9 Files are processed sequentially; there is no concurrency. [BASELINE]
@@ -41,9 +42,10 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 | XFER-2 | metadata with invalid/no date: group untouched, no message (documents KD-9) | N, KD-9 |
 | XFER-3 | group of NEF+JPG+xmp lands in one date folder with the same filenames; two dates split across two folders | N |
 | XFER-4 | `Moving:` / `Copying:` messages | N |
-| XFER-5 | move: source gone, dest content equal, `os.chflags` called on source | E partial (`test_transfer_single_file_move` mocks `shutil.move`; replace with real fs) |
-| XFER-5 | copy: source still present, dest content equal; rsync argv is `['rsync','-ah',src,dest]` | E partial (`test_transfer_single_file_copy_rsync`) + I (real rsync) |
-| XFER-6 | dest exists with different content -> replaced (move and copy); read-only/immutable dest replaced | N |
+| XFER-5 | move: source gone, dest content equal, `os.chflags` called on source | E (`test_transfer_single_file_move`, real fs) |
+| XFER-5 | copy: rsync argv is `['rsync','-ah',src,<dest_dir>/.<name>.partial]`, then `os.replace(temp, dest)` | E (`test_transfer_single_file_copy_rsync`) |
+| XFER-6 | dest exists with different content -> replaced (move and copy, real rsync); immutable dest replaced; no temp left | E (`tests/test_kd8_atomic_replace.py`) |
+| XFER-11 | partial write then failure (rsync and move) -> existing dest keeps old content, source intact, no temp left | E (`tests/test_kd8_atomic_replace.py`) |
 | XFER-10 | dest == src (move and copy) and dest symlinked to src: file intact, returns `False`, skip message | E (`tests/test_kd1_source_target_overlap.py`) |
 | XFER-7 | rsync `CalledProcessError` -> returns False, error printed, subsequent files still transferred; `shutil.move` raising -> False | N |
 | XFER-8 | empty source dirs remain after move | N |
@@ -53,4 +55,4 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 | OUT-2 | `Copied` wording in copy mode; `Moved` in move mode (`Files copied:`/`Files moved:`) | N |
 | OUT-3 | no summary on DISC-3 and GRP-4 paths | N (see `discovery.md`) |
 
-Defect characterization tests for this area (KD-2, KD-8, KD-10) live in `../known-defects.md`.
+Defect characterization tests for this area (KD-2, KD-10) live in `../known-defects.md`.

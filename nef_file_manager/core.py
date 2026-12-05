@@ -176,38 +176,49 @@ def create_folder(image_exif: dict, base_folder: str) -> Tuple[Optional[str], bo
     return str(folder_date), created
 
 
+def _clear_flags(path: Path) -> None:
+    try:
+        os.chflags(path, 0)
+    except AttributeError:
+        pass
+
+
 def transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool = False) -> bool:
-    """Transfers a single file to the destination. Returns True if successful."""
+    """Transfers a single file to the destination. Returns True if successful.
+
+    The file is first written to a hidden temp name in the destination folder and
+    then renamed over the destination, so an existing destination file is only
+    replaced once the new one is complete.
+    """
     dest_path = Path(to_image_folder) / file_path.name
-    
+    temp_path = dest_path.with_name(f".{file_path.name}.partial")
+
     try:
         if dest_path.exists() and os.path.samefile(file_path, dest_path):
             print(f"Skipping {file_path.name}: already at destination")
             return False
 
-        if dest_path.exists():
-            try:
-                os.chflags(dest_path, 0)
-            except AttributeError:
-                pass 
-            dest_path.unlink()
-
         if not copy_only:
-            try:
-                os.chflags(file_path, 0)
-            except AttributeError:
-                pass
+            _clear_flags(file_path)
 
         action = "Copying" if copy_only else "Moving"
         print(f"{action}: {file_path.name} -> {to_image_folder}")
 
         if copy_only:
-            subprocess.run(['rsync', '-ah', str(file_path), str(dest_path)], check=True)
+            subprocess.run(['rsync', '-ah', str(file_path), str(temp_path)], check=True)
         else:
-            shutil.move(file_path, dest_path)
+            shutil.move(file_path, temp_path)
+
+        if dest_path.exists():
+            _clear_flags(dest_path)
+        os.replace(temp_path, dest_path)
         return True
     except Exception as e:
         print(f"Error transferring {file_path.name}: {e}")
+        # Drop a partial temp file, but only while the source is still intact:
+        # if a move already removed the source, the temp file is the only copy.
+        if temp_path.exists() and file_path.exists():
+            temp_path.unlink()
         return False
 
 

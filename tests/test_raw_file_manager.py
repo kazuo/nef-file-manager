@@ -58,32 +58,36 @@ def test_create_folder(mock_exists, mock_mkdir, mock_get_dt):
     assert created is True
     assert mock_mkdir.call_count >= 1
 
-@patch('os.chflags')
-@patch('shutil.move')
-def test_transfer_single_file_move(mock_move, mock_chflags):
-    source = Path("/src/file.nef")
-    dest_dir = "/dest/2023-01-01"
-    
-    with patch('pathlib.Path.exists', return_value=False):
-        success = transfer_single_file(source, dest_dir, copy_only=False)
-        
-        assert success is True
-        mock_move.assert_called_once()
-        # On macOS, it tries to clear flags
-        assert mock_chflags.call_count >= 1
+def test_transfer_single_file_move(tmp_path):
+    """XFER-5 move: real files; source gone, destination has the content."""
+    source = tmp_path / "file.nef"
+    source.write_text("raw")
+    dest_dir = tmp_path / "2023-01-01"
+    dest_dir.mkdir()
 
+    with patch('os.chflags', wraps=os.chflags) as spy_chflags:
+        success = transfer_single_file(source, str(dest_dir), copy_only=False)
+
+    assert success is True
+    assert not source.exists()
+    assert (dest_dir / "file.nef").read_text() == "raw"
+    spy_chflags.assert_any_call(source, 0)
+
+
+@patch('os.replace')
 @patch('subprocess.run')
-def test_transfer_single_file_copy_rsync(mock_run):
+def test_transfer_single_file_copy_rsync(mock_run, mock_replace):
+    """XFER-5 copy: rsync -ah into a hidden temp name, then renamed into place (XFER-11)."""
     source = Path("/src/file.nef")
     dest_dir = "/dest/2023-01-01"
-    
+
     with patch('pathlib.Path.exists', return_value=False):
         success = transfer_single_file(source, dest_dir, copy_only=True)
-        
-        assert success is True
-        # Check if rsync was called
-        args, _ = mock_run.call_args
-        assert 'rsync' in args[0]
+
+    assert success is True
+    args, _ = mock_run.call_args
+    assert args[0] == ['rsync', '-ah', '/src/file.nef', '/dest/2023-01-01/.file.nef.partial']
+    mock_replace.assert_called_once_with(Path('/dest/2023-01-01/.file.nef.partial'), Path('/dest/2023-01-01/file.nef'))
 
 @patch('os.path.ismount')
 def test_get_mount_point(mock_ismount):
