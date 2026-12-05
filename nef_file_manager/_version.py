@@ -14,12 +14,21 @@ def _installed_version() -> Optional[str]:
         return None
 
 
-def read_version() -> str:
-    """Installed package metadata if present, else pyproject.toml of a source checkout."""
-    installed = _installed_version()
-    if installed:
-        return installed
+def _checkout_version() -> Optional[str]:
+    """Version from the pyproject.toml next to this package, if it is this project's."""
     try:
-        return tomllib.loads(PYPROJECT.read_text())["project"]["version"]
+        project = tomllib.loads(PYPROJECT.read_text())["project"]
     except (OSError, KeyError, tomllib.TOMLDecodeError):
-        return "0+unknown"
+        return None
+    if project.get("name") != "nef-file-manager":
+        return None
+    return project.get("version")
+
+
+def read_version() -> str:
+    """The source checkout's pyproject.toml if running from one, else installed metadata.
+
+    The checkout wins so that a stale installed copy elsewhere on sys.path cannot
+    misreport the code that is actually running.
+    """
+    return _checkout_version() or _installed_version() or "0+unknown"

@@ -10,7 +10,9 @@
 
 ## What changes
 
-`pyproject.toml` is the only place the version is written. `__version__` comes from the installed package metadata if the package is installed, otherwise from `pyproject.toml` in the source checkout (the normal case today: the project has no build system, so `uv run` doesn't install it), and `0+unknown` if neither is available.
+`pyproject.toml` is the only place the version is written. `__version__` comes from the `pyproject.toml` next to the package if it belongs to this project (`name = "nef-file-manager"`), which is the normal case today because the project has no build system and `uv run` doesn't install it. Otherwise it comes from installed package metadata, and `0+unknown` if neither is available.
+
+Review (2026-12-04): the checkout is preferred over metadata so that a stale install elsewhere on `sys.path` can't misreport the running code, and the name check stops an unrelated parent `pyproject.toml` from being used.
 
 ## Decisions
 

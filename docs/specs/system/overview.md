@@ -34,7 +34,7 @@ Pipeline (`organize_raw_files`), in order: [discovery and grouping](discovery.md
 | `get_mount_point(path: str) -> str \| None` | Walks up from the resolved path to the nearest mount point. |
 | `eject_volume(path: str) -> None` | Ejects the volume if it is under `/Volumes/`. |
 
-`__init__.py` exports the first five only (`__all__`); `get_mount_point` and `eject_volume` are importable from `core`. Package `__version__` comes from `pyproject.toml` (installed metadata if installed, else the source checkout's `pyproject.toml`, else `0+unknown`); currently `0.1.0`. (fixed KD-4)
+`__init__.py` exports the first five only (`__all__`); `get_mount_point` and `eject_volume` are importable from `core`. Package `__version__` comes from `pyproject.toml`: the adjacent one if its project name is `nef-file-manager`, else installed metadata, else `0+unknown`; currently `0.1.0`. (fixed KD-4)
 
 ## Non-functional
 
@@ -69,7 +69,7 @@ Summary: 2 groups, 4 files copied, 2 folders created. `_Rejected/DSC_0003.NEF` a
 | ENV-3 | Not tested directly; covered by XFER-5 and EJ-4 | N/A |
 | ENV-4 | `os.chflags` raising `AttributeError` is tolerated in move and copy paths (patch `os.chflags` with `side_effect=AttributeError`) | N |
 | ENV-5 | `run.sh` smoke: `./run.sh --help` exits 0 (integration, needs `uv`) | I |
-| API | `__version__` equals `pyproject.toml`; installed metadata wins; fallback `0+unknown` | E (`tests/test_kd4_version.py`) |
+| API | `__version__` equals `pyproject.toml`; checkout beats a stale install; unrelated `pyproject.toml` ignored; metadata without a checkout; fallback `0+unknown` | E (`tests/test_kd4_version.py`) |
 | NFR-1 | with 50 groups, `subprocess.run` for exiftool is called exactly once | N |
 | NFR-2 | no flags beyond those in CLI-1 (`--help` snapshot) | N |
 | NFR-3 | runtime has no third-party imports (static check on `core.py`/`__main__.py` imports vs stdlib list) | N |
