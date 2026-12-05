@@ -419,10 +419,10 @@ def get_image_datetime(image_exif: dict) -> Optional[datetime]:
     for field in ['CreateDate', 'DateTimeOriginal', 'ModifyDate', 'FileModifyDate']:
         if field in image_exif:
             val = image_exif[field]
-            date_str = val[0] if isinstance(val, list) else val
             try:
+                date_str = val[0] if isinstance(val, list) else val
                 return datetime.strptime(date_str[:19], '%Y:%m:%d %H:%M:%S')
-            except (ValueError, TypeError):
+            except (ValueError, TypeError, IndexError):
                 continue
     return None
 

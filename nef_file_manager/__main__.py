@@ -82,7 +82,7 @@ Examples:
     # Validate that source folder exists
     if not source_path.exists():
         # Fallback: check if the folder exists with a trailing space (common for Nikon volumes)
-        if not source_input.endswith(" "):
+        if source_input and not source_input.endswith(" "):
             alt_path = Path(source_input + " ").expanduser()
             if alt_path.exists():
                 source_path = alt_path

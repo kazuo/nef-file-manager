@@ -12,7 +12,7 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 - CLI-2 Flags fill their own role; positional folders then fill the remaining roles in order (source, then target). An empty string (`-s ""`) counts as not given. Examples: `-s A B` and `-t B A` -> source A, target B. [BASELINE] (fixed KD-3)
 - CLI-3 If no source is given, source MUST default to `~/Pictures/Nikon Transfer 2` and print `Using default source folder: <path>`. If no target is given, target MUST default to `~/Pictures/RAW` and print `Using default target folder: <path>`. [BASELINE]
 - CLI-4 `~` in supplied paths MUST be expanded. Leading/trailing whitespace in supplied paths MUST NOT be stripped. [BASELINE]
-- CLI-5 If the source does not exist, and the supplied source string does not end with a space, the CLI MUST retry with one trailing space appended (Nikon volume names such as `/Volumes/NIKON `). If that exists it is used. [BASELINE]
+- CLI-5 If a **supplied** source does not exist (never the default, KD-12), and the supplied source string does not end with a space, the CLI MUST retry with one trailing space appended (Nikon volume names such as `/Volumes/NIKON `). If that exists it is used. [BASELINE]
 - CLI-6 If the source still does not exist, the CLI MUST print `Error: Source folder <repr(path)> does not exist.` and exit with status 1, without touching the target. [BASELINE]
 - CLI-7 If the target does not exist, the CLI MUST print `Target folder '<path>' does not exist. Creating it...` and create it with parents. [BASELINE]
 - CLI-8 Source and target MUST be resolved (`Path.resolve()`, symlinks followed) before use, and printed as `Source: <abs>` and `Target: <abs>`. [BASELINE]
@@ -34,6 +34,7 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 | CLI-3 | no args: defaults used (patch `Path.home` to `tmp_path`; pre-create default source); both "Using default ..." messages printed | N |
 | CLI-4 | `~/x` expanded; path with leading/trailing spaces is not stripped (real dir with trailing space in name) | E partial (`test_main_source_without_strip`, real dir); `~` expansion N |
 | CLI-5 | real dir `tmp_path/"NIKON "`, user passes `.../NIKON` -> source resolves to the spaced dir | E (`test_main_source_with_trailing_space_fallback`, real dir) |
+| CLI-5 | default source missing + a `" "` folder in cwd -> exit 1, not used | E (`tests/test_kd12_kd13.py`) |
 | CLI-6 | nonexistent source -> `SystemExit(1)`, message uses `repr`, target dir NOT created, `organize_raw_files` not called | E partial (`test_main_source_not_found_with_repr` patches `sys.exit`, so execution continues; replace with `pytest.raises(SystemExit)`) |
 | CLI-7 | missing target is created with parents; message printed | N |
 | CLI-8 | symlinked source/target are resolved; `Source:`/`Target:` lines printed | N |

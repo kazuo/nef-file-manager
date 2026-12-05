@@ -20,6 +20,10 @@ Only exact-case `.NEF/.nef/.JPG/.jpg/.HIF/.hif/.MOV/.mov` were recognized. A Z6I
 - NEV date from file modified time (owner, 2026-12-04). The camera writes it in its local time, which matches how photos are filed. Caveat: if a file was copied by a tool that did not preserve timestamps before reaching this tool, the date is the copy time.
 - In a group, `.MP4`/`.MOV` outrank `.NEV`, so an EXIF date is preferred whenever one is available.
 
+## Review (2026-12-04)
+
+The claim that mtime "matches how photos are filed" is wrong across daylight saving on FAT/exFAT cards: see KD-14 (open). A NEV whose mtime can't be read no longer crashes the run (OUT-5).
+
 ## Out of scope
 
 - Whether MOV/MP4 `CreateDate` is UTC rather than local (see open questions in `known-defects.md`); needs a real clip to check.

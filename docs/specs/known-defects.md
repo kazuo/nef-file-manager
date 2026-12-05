@@ -2,7 +2,7 @@
 
 Verified against the baseline code (commit `1f8a6df`). Each defect gets its own folder under `changes/` when work starts; link it in the **Change** column. When fixed, set **Status** to `fixed YYYY-MM-DD`. Rows are never deleted.
 
-All baseline defects (KD-1 to KD-10) and META-5 are fixed as of 2026-12-04. Remaining open question: MOV/MP4 time zone (question 5).
+All baseline defects KD-1 to KD-13 and META-5 are fixed as of 2026-12-04. Open: KD-14 (NEV daylight-saving offset) and question 5 (MOV/MP4 time zone); both need a real card/clip.
 
 ## Defects
 
@@ -18,6 +18,10 @@ All baseline defects (KD-1 to KD-10) and META-5 are fixed as of 2026-12-04. Rema
 | KD-8 | Dest is deleted **before** the copy/move starts. A failing rsync (disk full, I/O error) loses the pre-existing dest file as well. | Pre-existing file lost on failure. | Transfer to temp name, then atomic replace. | [changes/2026-12-04-kd-8-atomic-replace](changes/2026-12-04-kd-8-atomic-replace/proposal.md) | fixed 2026-12-04 |
 | KD-9 | Skipped groups for missing date (XFER-2) are not reported; user cannot tell why files remain. | Silent. | Print a warning per skipped group. | [changes/2026-12-04-kd-7-9-result-and-reporting](changes/2026-12-04-kd-7-9-result-and-reporting/proposal.md) | fixed 2026-12-04 |
 | KD-10 | Hidden AppleDouble files (`._DSC_0001.NEF`, created on non-APFS cards) match GRP-2 and are treated as primaries; behavior untested. | Unknown. | Ignore dotfiles explicitly. | [changes/2026-12-04-kd-10-hidden-files](changes/2026-12-04-kd-10-hidden-files/proposal.md) | fixed 2026-12-04 |
+| KD-11 | Unexpected errors while placing a group (unwritable target, file vanishing) escaped `organize_raw_files` as a traceback: no summary, no result. Found in review. | Crash mid-run. | Catch per group, count as not imported. | [changes/2026-12-04-kd-11-12-13-review-findings](changes/2026-12-04-kd-11-12-13-review-findings/proposal.md) | fixed 2026-12-04 |
+| KD-12 | Default source missing: the trailing-space fallback tried a folder named `" "` in the current directory. Found in review. | Could organize the wrong folder. | Fallback only for a supplied source. | [changes/2026-12-04-kd-11-12-13-review-findings](changes/2026-12-04-kd-11-12-13-review-findings/proposal.md) | fixed 2026-12-04 |
+| KD-13 | `get_image_datetime` raised `IndexError` on an empty list value. Found in review. | Crash. | Fall through like other bad values. | [changes/2026-12-04-kd-11-12-13-review-findings](changes/2026-12-04-kd-11-12-13-review-findings/proposal.md) | fixed 2026-12-04 |
+| KD-14 | NEV dates come from file mtime. On FAT32/exFAT cards (no UTC offset stored) macOS converts the camera's wall-clock time with the Mac's *current* UTC offset, and `datetime.fromtimestamp` applies the offset of the *recording* date. Across daylight saving the date is one hour off: a clip filmed 23:30 in July, imported in December (PST), files under the next day. Found in review (verified with FAT32 and exFAT disk images). | NEV clips near midnight can land a day off from that evening's photos. | Read card mtimes with the current offset when the source is a FAT/exFAT volume; needs checking against a real Z6III/Z8 card first (does the camera store an exFAT UTC offset?). | | open |
 
 ## Characterization tests
 
