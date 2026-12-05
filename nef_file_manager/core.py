@@ -324,18 +324,34 @@ def _is_same_or_identical(src: Path, dest: Path) -> bool:
 def free_group_stem(paths: List[Path], stem: str, folder: Path) -> str:
     """Pick the stem a group is stored under in folder.
 
-    Returns stem, or stem_1, stem_2, ... : the first candidate for which every
-    member's destination is either absent or already holds an identical file.
+    Returns stem, or stem_1, stem_2, ... : the first candidate where
+      - every member's destination is absent or already holds an identical file, and
+      - no *other* photo/video is stored under that stem (unless the whole group is
+        already there), so two different shots are never paired as RAW+JPG.
     Different files are therefore never overwritten, and re-importing the same
     card maps each group back onto the files it produced the first time.
     """
+    own_suffixes = {p.suffix.lower() for p in paths}
     n = 0
     while True:
         candidate = stem if n == 0 else f"{stem}_{n}"
         dests = [(p, folder / (candidate + p.suffix)) for p in paths]
         if all(not d.exists() or _is_same_or_identical(p, d) for p, d in dests):
-            return candidate
+            whole_group_present = all(d.exists() for _, d in dests)
+            if whole_group_present or not _other_media_under(folder, candidate, own_suffixes):
+                return candidate
         n += 1
+
+
+def _other_media_under(folder: Path, stem: str, own_suffixes: set) -> bool:
+    """True if folder holds a photo/video named <stem>.<ext> whose ext isn't one of ours."""
+    # Probe the few possible names instead of listing the folder (big shoot days).
+    # Upper- and lower-case variants cover case-sensitive volumes; on APFS one hit suffices.
+    return any(
+        (folder / f"{stem}{variant}").exists()
+        for ext in PRIMARY_EXTENSIONS if ext not in own_suffixes
+        for variant in (ext.upper(), ext)
+    )
 
 
 def _clear_flags(path: Path) -> None:

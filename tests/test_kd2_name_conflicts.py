@@ -92,3 +92,43 @@ def test_rerun_same_card_is_idempotent(tmp_path, make_tree, tree_listing, fake_e
     text = capsys.readouterr().out
     assert "Name conflict" not in text
     assert "Files copied:         0" in text
+
+
+# Review follow-ups: different shots must never be paired under one name
+@pytest.mark.parametrize("copy_only", [False, True])
+def test_different_shots_with_different_types_are_not_paired(tmp_path, make_tree, tree_listing, fake_exif, capsys, copy_only):
+    card = make_tree(tmp_path / "card", ["100/DSC_0001.NEF", "101/DSC_0001.JPG"])
+    out = tmp_path / "out"
+    fake_exif()
+
+    organize_raw_files(str(card), str(out), copy_only=copy_only)
+
+    assert tree_listing(out) == [f"{DAY}/DSC_0001.NEF", f"{DAY}/DSC_0001_1.JPG"]
+    assert "DSC_0001 -> DSC_0001_1" in capsys.readouterr().out
+
+
+def test_unpaired_shots_rerun_is_idempotent(tmp_path, make_tree, tree_listing, fake_exif, capsys):
+    card = make_tree(tmp_path / "card", ["100/DSC_0001.NEF", "101/DSC_0001.JPG"])
+    out = tmp_path / "out"
+    fake_exif()
+    organize_raw_files(str(card), str(out), copy_only=True)
+    first = tree_listing(out)
+    capsys.readouterr()
+
+    result = organize_raw_files(str(card), str(out), copy_only=True)
+
+    assert tree_listing(out) == first
+    assert result.files_already_present == 2 and result.files_transferred == 0
+    assert "Name conflict" not in capsys.readouterr().out
+
+
+def test_new_sidecar_joins_its_already_imported_group(tmp_path, make_tree, tree_listing, fake_exif):
+    card = make_tree(tmp_path / "card", ["A.NEF"])
+    out = tmp_path / "out"
+    fake_exif()
+    organize_raw_files(str(card), str(out), copy_only=True)
+    (card / "A.WAV").write_text("voice memo")
+
+    organize_raw_files(str(card), str(out), copy_only=True)
+
+    assert tree_listing(out) == [f"{DAY}/A.NEF", f"{DAY}/A.WAV"]

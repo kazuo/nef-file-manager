@@ -6,6 +6,11 @@
 - `XFER-13` (in `system/transfer.md`) If the chosen stem differs from the original and at least one member is not yet at its destination, MUST print `Name conflict in <dir>: <stem> -> <stem'>` and count the group in `Groups renamed`. Per-file messages end with ` as <newname>` when renamed. [BASELINE]
 - `XFER-14` (in `system/transfer.md`) Copy mode: if the destination is byte-identical to the source, MUST print `Already imported: <name>` (plus ` as <newname>` when renamed), transfer nothing, and not count it. Move mode transfers as usual (replacing the identical copy). [BASELINE]
 
+## Changed after review (2026-12-04)
+
+- `XFER-12`: a candidate stem is also rejected if it already holds another photo/video under a suffix the group lacks (unless the whole group is already present). Without this, a RAW-only shot and a different JPG-only shot with the same name were stored as one RAW+JPG pair.
+- Considered and kept as designed: a group with an edited sidecar on the card is re-imported as `_1` (see proposal, Decisions). Nikon cameras don't write `.xmp`, so this needs a sidecar edited on the card itself.
+
 ## Modified
 
 - `XFER-6`: replacement now only happens for byte-identical files in move mode; differing files go through XFER-12. `[OPEN: overwrite intended?]` resolved.
