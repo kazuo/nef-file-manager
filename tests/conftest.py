@@ -34,14 +34,24 @@ def fake_exif(monkeypatch):
     """Replace get_batch_exif. Call with date_by_stem / default; returns the list of calls."""
     calls: list[list[str]] = []
 
-    def install(date_by_stem=None, default="2023:07:15 10:00:00"):
+    def install(date_by_stem=None, default="2023:07:15 10:00:00", date_by_content=None):
+        """date_by_content maps a file's text (make_tree writes the original relative
+        path) to a date, so a file keeps its date after being moved or renamed."""
         date_by_stem = date_by_stem or {}
+        date_by_content = date_by_content or {}
 
         def fake(paths):
             calls.append(list(paths))
             out = {}
             for p in paths:
-                date = date_by_stem.get(Path(p).stem, default)
+                try:
+                    content = Path(p).read_text()
+                except (OSError, UnicodeDecodeError):
+                    content = None
+                if content in date_by_content:
+                    date = date_by_content[content]
+                else:
+                    date = date_by_stem.get(Path(p).stem, default)
                 if date is None:
                     continue
                 out[p] = {"SourceFile": p, "CreateDate": date} if date else {"SourceFile": p}

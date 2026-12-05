@@ -28,6 +28,8 @@ card/101NCD90/DSC_0001.NEF, .JPG, .xmp    -> 2023-07-15/DSC_0001_1.NEF, .JPG, .x
 - "Same file" means byte-identical (`filecmp.cmp(shallow=False)`), not same size/date.
 - A group with *any* differing member is renamed as a whole. Consequence: if a sidecar at the destination was edited (e.g. an `.xmp` changed by Lightroom), re-importing that card creates a `_1` copy of the group instead of overwriting the edit.
 
+- Same name, different file type already in the library (owner, 2026-12-04): pair only when the capture times match to the second, so dual-slot RAW/JPEG imported card by card stays paired and different shots stay apart.
+
 ## Out of scope
 
 - Renaming according to a user-chosen pattern.

@@ -8,7 +8,7 @@
 
 ## Changed after review (2026-12-04)
 
-- `XFER-12`: a candidate stem is also rejected if it already holds another photo/video under a suffix the group lacks (unless the whole group is already present). Without this, a RAW-only shot and a different JPG-only shot with the same name were stored as one RAW+JPG pair.
+- `XFER-12`: a candidate stem that already holds another photo/video under a suffix the group lacks is accepted only if that file is the same shot (same capture time to the second); otherwise the group gets `_n`. Without this, a RAW-only shot and a different JPG-only shot with the same name were stored as one RAW+JPG pair. A first version rejected any such file, which split dual-slot RAW+JPEG imports; comparing capture time was the owner's decision (2026-12-04).
 - Considered and kept as designed: a group with an edited sidecar on the card is re-imported as `_1` (see proposal, Decisions). Nikon cameras don't write `.xmp`, so this needs a sidecar edited on the card itself.
 
 ## Modified

@@ -94,12 +94,15 @@ def test_rerun_same_card_is_idempotent(tmp_path, make_tree, tree_listing, fake_e
     assert "Files copied:         0" in text
 
 
-# Review follow-ups: different shots must never be paired under one name
+# Review follow-ups: same name, different file type -> pair only if it is the same shot
+SHOTS = {"100/DSC_0001.NEF": "2023:07:15 10:00:00", "101/DSC_0001.JPG": "2023:07:15 11:30:00"}
+
+
 @pytest.mark.parametrize("copy_only", [False, True])
 def test_different_shots_with_different_types_are_not_paired(tmp_path, make_tree, tree_listing, fake_exif, capsys, copy_only):
-    card = make_tree(tmp_path / "card", ["100/DSC_0001.NEF", "101/DSC_0001.JPG"])
+    card = make_tree(tmp_path / "card", list(SHOTS))
     out = tmp_path / "out"
-    fake_exif()
+    fake_exif(date_by_content=SHOTS)
 
     organize_raw_files(str(card), str(out), copy_only=copy_only)
 
@@ -108,9 +111,9 @@ def test_different_shots_with_different_types_are_not_paired(tmp_path, make_tree
 
 
 def test_unpaired_shots_rerun_is_idempotent(tmp_path, make_tree, tree_listing, fake_exif, capsys):
-    card = make_tree(tmp_path / "card", ["100/DSC_0001.NEF", "101/DSC_0001.JPG"])
+    card = make_tree(tmp_path / "card", list(SHOTS))
     out = tmp_path / "out"
-    fake_exif()
+    fake_exif(date_by_content=SHOTS)
     organize_raw_files(str(card), str(out), copy_only=True)
     first = tree_listing(out)
     capsys.readouterr()
@@ -120,6 +123,31 @@ def test_unpaired_shots_rerun_is_idempotent(tmp_path, make_tree, tree_listing, f
     assert tree_listing(out) == first
     assert result.files_already_present == 2 and result.files_transferred == 0
     assert "Name conflict" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("copy_only", [False, True])
+def test_dual_slot_raw_and_jpeg_imported_separately_are_paired(tmp_path, make_tree, tree_listing, fake_exif, capsys, copy_only):
+    """Z6III/Z8: RAW to slot 1, JPEG to slot 2, cards imported one at a time. Same shot -> one pair."""
+    slot1 = make_tree(tmp_path / "slot1", ["DSC_0001.NEF"])
+    slot2 = make_tree(tmp_path / "slot2", ["DSC_0001.JPG"])
+    out = tmp_path / "out"
+    fake_exif()                       # both carry the same capture time
+
+    organize_raw_files(str(slot1), str(out), copy_only=copy_only)
+    organize_raw_files(str(slot2), str(out), copy_only=copy_only)
+
+    assert tree_listing(out) == [f"{DAY}/DSC_0001.JPG", f"{DAY}/DSC_0001.NEF"]
+    assert "Name conflict" not in capsys.readouterr().out
+
+
+def test_unreadable_existing_time_keeps_shots_apart(tmp_path, make_tree, tree_listing, fake_exif):
+    out = make_tree(tmp_path / "out", [f"{DAY}/DSC_0001.NEF"])
+    card = make_tree(tmp_path / "card", ["DSC_0001.JPG"])
+    fake_exif(date_by_content={f"{DAY}/DSC_0001.NEF": ""})   # library file: no readable date
+
+    organize_raw_files(str(card), str(out))
+
+    assert tree_listing(out) == [f"{DAY}/DSC_0001.NEF", f"{DAY}/DSC_0001_1.JPG"]
 
 
 def test_new_sidecar_joins_its_already_imported_group(tmp_path, make_tree, tree_listing, fake_exif):
