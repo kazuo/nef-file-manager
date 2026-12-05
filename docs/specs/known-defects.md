@@ -2,7 +2,7 @@
 
 Verified against the baseline code (commit `1f8a6df`). Each defect gets its own folder under `changes/` when work starts; link it in the **Change** column. When fixed, set **Status** to `fixed YYYY-MM-DD`. Rows are never deleted.
 
-Fixed: KD-1, KD-2, KD-5, KD-7, KD-8, KD-9, KD-10. Suggested next: KD-3, then META-5 + KD-6, then KD-4.
+Fixed: KD-1, KD-2, KD-3, KD-5, KD-7, KD-8, KD-9, KD-10. Suggested next: META-5 + KD-6, then KD-4.
 
 ## Defects
 
@@ -10,7 +10,7 @@ Fixed: KD-1, KD-2, KD-5, KD-7, KD-8, KD-9, KD-10. Suggested next: KD-3, then MET
 |---|---|---|---|---|---|
 | KD-1 | **Data loss when source lies inside the target tree** (e.g. re-running on `out/2023/2023-07-15`). Dest == source, so XFER-6 deletes the file, then the move fails. Verified: file gone after the run. | Source file destroyed (move mode). Copy mode likewise unlinks dest==source before rsync. | Skip when `src.resolve() == dest.resolve()`; refuse when source is inside target. | [changes/2026-12-04-kd-1-source-inside-target](changes/2026-12-04-kd-1-source-inside-target/proposal.md) | fixed 2026-12-04 |
 | KD-2 | **Silent overwrite on name collision** between different source dirs (`100/A.NEF`, `101/A.NEF` same day). Verified: only the last survives. | Later file replaces earlier; in move mode the earlier source is gone. | Rename the whole group with `_n` (owner decision). | [changes/2026-12-04-kd-2-rename-on-conflict](changes/2026-12-04-kd-2-rename-on-conflict/proposal.md) | fixed 2026-12-04 |
-| KD-3 | `-s SRC TGT`: positional `TGT` lands in `source` slot, target silently falls back to default `~/Pictures/RAW`. Verified. | Files may go to an unintended folder. | Treat positionals as fill-the-gaps, or error on ambiguity. | | open |
+| KD-3 | `-s SRC TGT`: positional `TGT` lands in `source` slot, target silently falls back to default `~/Pictures/RAW`. Verified. | Files may go to an unintended folder. | Treat positionals as fill-the-gaps, or error on ambiguity. | [changes/2026-12-04-kd-3-positional-args](changes/2026-12-04-kd-3-positional-args/proposal.md) | fixed 2026-12-04 |
 | KD-4 | Version mismatch: `__version__ = "1.0.0"` vs `pyproject` `0.1.0`. | Inconsistent. | Single source of truth. | | open |
 | KD-5 | `RE_IMAGE_EXT` is defined but unused; extension handling is exact-case and a fixed list. `.Nef`, `.jpeg`, `.heic`, `.ARW`, `.dng` are never primary; their groups stay behind silently. | Silent skips (GRP-3). | Owner decision 2026-12-04: transfer every media file the Nikon Z6III, Z5IIC and Z8 write: `.NEF`, `.JPG`, `.HIF`, `.NEV` (N-RAW video), `.MOV`, `.MP4`, matched case-insensitively. Report groups left behind. NEV dated by file modified time (owner decision). | [changes/2026-12-04-kd-5-nikon-formats](changes/2026-12-04-kd-5-nikon-formats/proposal.md) | fixed 2026-12-04 |
 | KD-6 | All primary paths go on one `exiftool` command line. A very large card may exceed the OS argument limit (not reproduced). | Would surface as META-4 total failure. | Use `-@ argfile` or chunk. | | open |
@@ -21,7 +21,7 @@ Fixed: KD-1, KD-2, KD-5, KD-7, KD-8, KD-9, KD-10. Suggested next: KD-3, then MET
 
 ## Characterization tests
 
-Marked `@pytest.mark.known_defect("KD-n")`. They pin today's behavior and are rewritten to assert the desired behavior when the fix lands. Tests for KD-3 are listed in `system/cli.md` and `system/transfer.md`.
+Marked `@pytest.mark.known_defect("KD-n")`. They pin today's behavior and are rewritten to assert the desired behavior when the fix lands. 
 
 | ID | Test case | Status |
 |---|---|---|

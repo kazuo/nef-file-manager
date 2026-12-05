@@ -9,7 +9,7 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 ## Requirements
 
 - CLI-1 `source` and `target` are optional positionals. `-s/--source` and `-t/--target` are alternatives. [BASELINE]
-- CLI-2 When both a flag and a positional are given for the same role, the flag wins. [BASELINE]
+- CLI-2 Flags fill their own role; positional folders then fill the remaining roles in order (source, then target). Examples: `-s A B` and `-t B A` -> source A, target B. [BASELINE] (fixed KD-3)
 - CLI-3 If no source is given, source MUST default to `~/Pictures/Nikon Transfer 2` and print `Using default source folder: <path>`. If no target is given, target MUST default to `~/Pictures/RAW` and print `Using default target folder: <path>`. [BASELINE]
 - CLI-4 `~` in supplied paths MUST be expanded. Leading/trailing whitespace in supplied paths MUST NOT be stripped. [BASELINE]
 - CLI-5 If the source does not exist, and the supplied source string does not end with a space, the CLI MUST retry with one trailing space appended (Nikon volume names such as `/Volumes/NIKON `). If that exists it is used. [BASELINE]
@@ -20,14 +20,16 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 - CLI-10 `-e/--eject` MUST call eject on the resolved source after organizing finishes, in both move and copy mode, **only if the run is complete** (OUT-4). Otherwise it MUST print `Not ejecting: <n> file(s) were not imported.` and not eject. [BASELINE] (fixed KD-7)
 - CLI-11 Exit status MUST be 1 if the run is incomplete (OUT-4), and 0 otherwise. CLI-6 and CLI-13 also exit 1. [BASELINE] (fixed KD-7)
 - CLI-13 After resolution (CLI-8), if the source equals the target or is inside it, the CLI MUST print `Error: Source folder '<src>' is inside target folder '<tgt>'.` and exit with status 1 without calling `organize_raw_files` or eject. [BASELINE] (fixed KD-1)
-- CLI-12 Mixing `-s` with a single positional: the positional fills the `source` slot, not `target`. See KD-3. [DEFECT]
+- CLI-12 Mixing `-s` with a single positional: the positional fills the `target` role (CLI-2). [BASELINE] (fixed KD-3)
+- CLI-14 If positional folders remain after all roles are filled (e.g. `-s A -t B C`), the CLI MUST exit with status 2 and print `too many folders: ...` on stderr, without touching anything. [BASELINE]
 
 ## Tests (`tests/test_cli.py`)
 
 | Req | Test case | Status |
 |---|---|---|
 | CLI-1 | positional `src tgt` and flags `-s src -t tgt` and `--source/--target` all reach `organize_raw_files` with the same resolved paths | N |
-| CLI-2 | flag + positional for same role: flag wins | N |
+| CLI-2/12 | `A B`, `-s A -t B`, long flags, `-s A B`, `B -s A`, `-t B A`, `A -t B` -> source A, target B; `-s A` -> default target | E (`tests/test_kd3_positional_args.py`) |
+| CLI-14 | `-s A -t B C`, `-s A B C`, `-t B A C` -> exit 2, `too many folders` | E (`tests/test_kd3_positional_args.py`) |
 | CLI-3 | no args: defaults used (patch `Path.home` to `tmp_path`; pre-create default source); both "Using default ..." messages printed | N |
 | CLI-4 | `~/x` expanded; path with leading/trailing spaces is not stripped (real dir with trailing space in name) | E partial (`test_main_source_without_strip`, real dir); `~` expansion N |
 | CLI-5 | real dir `tmp_path/"NIKON "`, user passes `.../NIKON` -> source resolves to the spaced dir | E (`test_main_source_with_trailing_space_fallback`, real dir) |
@@ -37,6 +39,5 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 | CLI-9 | `-c`/`--copy` -> `copy_only=True`; absent -> `False` | N |
 | CLI-10 | `-e` calls `eject_volume(resolved_source)` after `organize_raw_files` (assert call order); absent -> not called; works with and without `--copy`; called even if organize processed nothing | N |
 | CLI-10/11 | incomplete run -> exit 1, eject not called, `Not ejecting` message; incomplete without `-e` -> exit 1; complete -> eject called, no exit | E (`tests/test_kd7_kd9_result.py`) |
-| CLI-12 | `-s SRC TGT` -> target is the default, not `TGT` (documents KD-3) | N, KD-3 |
 | CLI-13 | source inside target -> `SystemExit(1)`, error message; target inside source -> organize called | E (`tests/test_kd1_source_target_overlap.py`) |
 | CLI-help | `--help` exits 0 and lists all options | N |
