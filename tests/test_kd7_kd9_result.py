@@ -42,7 +42,7 @@ def test_complete_run(tmp_path, make_tree, fake_exif, capsys):
     assert result.complete
     assert result.files_transferred == 2
     assert result.files_not_imported == 0
-    assert "Result:               complete" in capsys.readouterr().out
+    assert "Result:                complete" in capsys.readouterr().out
 
 
 def test_rerun_counts_already_present(tmp_path, make_tree, fake_exif, capsys):
@@ -84,8 +84,8 @@ def test_failed_transfer_makes_run_incomplete(tmp_path, make_tree, fake_exif, mo
     assert result.files_failed == [card / "B.NEF"]
     assert result.files_not_imported == 1
     out = capsys.readouterr().out
-    assert "Files failed:         1" in out
-    assert "Result:               INCOMPLETE (1 file(s) not imported)" in out
+    assert "Files failed:          1" in out
+    assert "Result:                INCOMPLETE (1 file(s) not imported)" in out
 
 
 def test_missing_metadata_makes_run_incomplete(tmp_path, make_tree, fake_exif):
@@ -112,7 +112,7 @@ def test_dateless_group_is_reported(tmp_path, make_tree, tree_listing, fake_exif
     assert result.files_not_imported == 2
     out = capsys.readouterr().out
     assert f"No capture date for {card / 'A.NEF'}, left in place" in out
-    assert "Groups no date:       1" in out
+    assert "Groups no date:        1" in out
 
 
 def test_refused_run_is_not_complete(tmp_path, fake_exif):
@@ -174,7 +174,7 @@ def test_unwritable_target_is_reported_not_raised(tmp_path, make_tree, fake_exif
     assert result.files_not_imported == 3
     text = capsys.readouterr().out
     assert "Error processing" in text
-    assert "Result:               INCOMPLETE (3 file(s) not imported)" in text
+    assert "Result:                INCOMPLETE (3 file(s) not imported)" in text
 
 
 def test_vanished_nev_is_reported_not_raised(tmp_path, make_tree, fake_exif, capsys):

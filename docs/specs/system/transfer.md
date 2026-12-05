@@ -28,7 +28,7 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 
 ## Summary and statistics
 
-- OUT-1 After transfer, MUST print a block delimited by `====` lines titled `ORGANIZATION SUMMARY` containing: file groups processed (count of groups with a primary file, not groups successfully transferred), files copied/moved (count of successful per-file transfers), files already present, files failed, groups no metadata, groups no date, folders created (DEST-3 count), groups renamed (XFER-13 count), unsupported groups (GRP-3 count), indexing/metadata/transfer phase durations (2 decimals), total elapsed, and the OUT-4 `Result:` line. [BASELINE]
+- OUT-1 After transfer, MUST print a block delimited by `====` lines titled `ORGANIZATION SUMMARY` containing: file groups processed (count of groups with a primary file, not groups successfully transferred), files copied/moved (count of successful per-file transfers), files already present, files failed, groups no metadata, groups no date, folders created (DEST-3 count), groups renamed (XFER-13 count), unsupported groups (GRP-3 count), indexing/metadata/transfer phase durations (2 decimals), total elapsed, and the OUT-4 `Result:` line. Each line is the label padded to 23 characters followed by the value, so all values line up in one column. [BASELINE] (aligned 2026-12-05)
 - OUT-2 The verb is `copied` in copy mode, `moved` otherwise. [BASELINE]
 - OUT-4 `organize_raw_files` MUST return an `OrganizeResult`. `complete` is true iff the run was not refused and `files_not_imported == 0`, where files not imported = failed files + all files of groups without metadata or date. Unsupported groups and already-present files do not count. The summary ends with `Result: complete` or `Result: INCOMPLETE (<n> file(s) not imported)`. Early returns DISC-3 and GRP-4 return a complete result; DISC-4 returns `refused=True` (not complete). [BASELINE] (fixed KD-7)
 - OUT-5 `organize_raw_files` MUST NOT raise for per-group problems. An unexpected error while placing a group (e.g. unwritable target, a file vanishing mid-run) MUST print `Error processing <primary>: <err>`, add the group's files not yet counted to `files_failed` (a transfer that raises counts as failed), and continue with the next group. A NEV whose modified time can't be read is reported and falls under XFER-1. [BASELINE] (review 2026-12-04)
@@ -38,15 +38,15 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 
 | Req | Test case | Status |
 |---|---|---|
-| DEST-1/2 | real `tmp_path`: returns `<base>/2023/2023-07-15`, dirs exist | N (existing `test_create_folder` is mock-only; replace) |
-| DEST-3 | first call `created=True`; second call same date `False`; new date in existing year `True`; new year `True` | N |
-| DEST-3 | year folder pre-exists, date does not -> `True`; date pre-exists -> `False` and no "Creating new folder" output | N |
-| DEST-4 | no date -> `(None, False)`, nothing created under base | N |
-| DEST | single-digit month/day zero-padded; Dec 31 23:59:59 stays in its own day | N |
-| XFER-1 | primary missing from metadata: message printed, whole group (all members) untouched, other groups still processed | N |
+| DEST-1/2 | real `tmp_path`: returns `<base>/2023/2023-07-15`, dirs exist | E (`tests/test_baseline_transfer.py`) |
+| DEST-3 | first call `created=True`; second call same date `False`; new date in existing year `True`; new year `True` | E (`tests/test_baseline_transfer.py`) |
+| DEST-3 | year folder pre-exists, date does not -> `True`; date pre-exists -> `False` and no "Creating new folder" output | E (`tests/test_baseline_transfer.py`) |
+| DEST-4 | no date -> `(None, False)`, nothing created under base | E (`tests/test_baseline_transfer.py`) |
+| DEST | single-digit month/day zero-padded; Dec 31 23:59:59 stays in its own day | E (`tests/test_baseline_transfer.py`) |
+| XFER-1 | primary missing from metadata: message printed, whole group (all members) untouched, other groups still processed | E (`tests/test_baseline_transfer.py`) |
 | XFER-2 | dateless group: untouched, message, counted in `groups_no_date` and not-imported, run incomplete | E (`tests/test_kd7_kd9_result.py`) |
-| XFER-3 | group of NEF+JPG+xmp lands in one date folder with the same filenames; two dates split across two folders | N |
-| XFER-4 | `Moving:` / `Copying:` messages | N |
+| XFER-3 | group of NEF+JPG+xmp lands in one date folder with the same filenames; two dates split across two folders | E (`tests/test_baseline_transfer.py`) |
+| XFER-4 | `Moving:` / `Copying:` messages | E (`tests/test_baseline_transfer.py`) |
 | XFER-5 | move: source gone, dest content equal, `os.chflags` called on source | E (`test_transfer_single_file_move`, real fs) |
 | XFER-5 | copy: rsync argv is `['rsync','-ah',src,<dest_dir>/.<name>.partial]`, then `os.replace(temp, dest)` | E (`test_transfer_single_file_copy_rsync`) |
 | XFER-6 | identical-content dest replaced in move mode; immutable dest replaced; no temp left (note: KD-8 tests use differing content via `transfer_single_file` directly, below the XFER-12 planner) | E (`tests/test_kd8_atomic_replace.py`, `tests/test_kd2_name_conflicts.py`) |
@@ -59,13 +59,14 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 | XFER-14 | identical dest: copy -> `Already imported`; move -> card emptied | E (`tests/test_kd2_name_conflicts.py`) |
 | XFER-7 | `shutil.move` raising -> `FAILED`; in a run, other files still transferred and the failed one is in `files_failed` | E (`tests/test_kd7_kd9_result.py`) |
 | XFER-7 | rsync `CalledProcessError` -> `FAILED`, error printed | E (`tests/test_kd8_atomic_replace.py`) |
-| XFER-8 | empty source dirs remain after move | N |
+| XFER-8 | empty source dirs remain after move | E (`tests/test_baseline_transfer.py`) |
 | XFER-9 | processing order does not matter to outcome (no assertion on order) | N/A |
-| OUT-1 | summary contains `ORGANIZATION SUMMARY`, group count, files count, folders created, three phase lines, total; use `fixed_clock` for durations | N |
-| OUT-1 | counts: 2 groups with 3 files each, one group skipped for metadata -> groups processed counts all primaries (including the skipped one), files = successful transfers, folders = new date folders | N |
-| OUT-2 | `Copied` wording in copy mode; `Moved` in move mode (`Files copied:`/`Files moved:`) | N |
+| OUT-1 | summary contains `ORGANIZATION SUMMARY`, group count, files count, folders created, three phase lines, total; use `fixed_clock` for durations | E (`tests/test_baseline_transfer.py`) |
+| OUT-1 | counts: 2 groups with 3 files each, one group skipped for metadata -> groups processed counts all primaries (including the skipped one), files = successful transfers, folders = new date folders | E (`tests/test_baseline_transfer.py`) |
+| OUT-1 | every `label: value` line has its value at column 23, move and copy | E (`tests/test_baseline_transfer.py`) |
+| OUT-2 | `Copied` wording in copy mode; `Moved` in move mode (`Files copied:`/`Files moved:`) | E (`tests/test_baseline_transfer.py`) |
 | OUT-4 | complete run; re-run counts already present; empty and unsupported-only cards complete; refused not complete; missing-metadata group counts all files; `Result:` lines | E (`tests/test_kd7_kd9_result.py`) |
 | OUT-5 | unwritable target -> per-group error, 3 files not imported, INCOMPLETE summary, no exception; dangling NEV -> no metadata, other files transferred; a raising transfer still counts as failed | E (`tests/test_kd7_kd9_result.py`) |
-| OUT-3 | no summary on DISC-3 and GRP-4 paths | N (see `discovery.md`) |
+| OUT-3 | no summary on DISC-3 and GRP-4 paths | E (`tests/test_baseline_discovery.py`) |
 
 Defect characterization tests for this area (KD-10) live in `../known-defects.md`.

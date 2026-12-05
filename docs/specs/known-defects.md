@@ -37,6 +37,7 @@ Marked `@pytest.mark.known_defect("KD-n")`. They pin today's behavior and are re
 | KD-7, KD-9 | fixed; replaced by desired-behavior tests in `tests/test_kd7_kd9_result.py` | done |
 | KD-8 | fixed; replaced by desired-behavior tests in `tests/test_kd8_atomic_replace.py` | done |
 | KD-10 | fixed; replaced by desired-behavior tests in `tests/test_kd10_hidden_files.py` | done |
+| KD-14 | not reproducible without a FAT/exFAT volume holding a timestamp from the other side of a DST change (a review reproduced it with `hdiutil` disk images); test to come with the fix | gap |
 
 ## Open questions for the owner
 

@@ -61,3 +61,71 @@ def fake_exif(monkeypatch):
         return calls
 
     return install
+
+
+def _tree_bytes(root: Path) -> dict:
+    """{relative path: bytes} for every file, for byte-identical comparisons."""
+    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+@pytest.fixture
+def tree_bytes():
+    return _tree_bytes
+
+
+@pytest.fixture
+def fixed_clock(monkeypatch):
+    """Freeze time.time in core so phase durations print as 0.00s."""
+    monkeypatch.setattr(core.time, "time", lambda: 1_000_000.0)
+
+
+@pytest.fixture
+def run_cli(monkeypatch):
+    """Run main() with argv; organize/eject are stubbed and recorded in order.
+
+    Returns (calls, exit_code). calls is a list of ("organize", src, tgt, copy_only)
+    and ("eject", path) tuples. exit_code is None when main() returned normally.
+    """
+    import sys
+    from types import SimpleNamespace
+
+    from nef_file_manager import __main__ as cli
+
+    def _run(*argv, result=None):
+        calls = []
+        done = result or SimpleNamespace(complete=True, files_not_imported=0)
+        monkeypatch.setattr(cli, "organize_raw_files",
+                            lambda s, t, copy_only=False: calls.append(("organize", s, t, copy_only)) or done)
+        monkeypatch.setattr(cli, "eject_volume", lambda p: calls.append(("eject", p)))
+        monkeypatch.setattr(sys, "argv", ["nef_file_manager", *map(str, argv)])
+        try:
+            cli.main()
+        except SystemExit as e:
+            return calls, e.code
+        return calls, None
+
+    return _run
+
+
+# Smallest valid JPEG; exiftool can write a CreateDate into it.
+TINY_JPEG = bytes.fromhex(
+    "ffd8ffe000104a46494600010101004800480000ffdb004300" + "ff" * 64 +
+    "ffc0000b080001000101011100ffc4001410010000000000000000000000000000000000ffda0008010100003f10ffd9")
+
+
+@pytest.fixture
+def dated_jpeg():
+    """Write a real JPEG at path with the given CreateDate (needs exiftool)."""
+    import shutil
+    import subprocess
+
+    if shutil.which("exiftool") is None:
+        pytest.skip("exiftool not installed")
+
+    def _make(path: Path, create_date: str) -> Path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(TINY_JPEG)
+        subprocess.run(["exiftool", "-q", "-overwrite_original", f"-CreateDate={create_date}", str(path)], check=True)
+        return path
+
+    return _make

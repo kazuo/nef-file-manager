@@ -64,12 +64,12 @@ Summary: 2 groups, 4 files copied, 2 folders created. `_Rejected/DSC_0003.NEF` a
 
 | Req | Test case | Status |
 |---|---|---|
-| ENV-1 | `requires-python` in `pyproject.toml` is `>=3.13` (metadata test) | N |
-| ENV-2/META-4 | exiftool missing (`FileNotFoundError` from `subprocess.run`) -> `{}` + error message | N |
+| ENV-1 | `requires-python` in `pyproject.toml` is `>=3.13` (metadata test) | E (`tests/test_baseline_safety_nfr.py`) |
+| ENV-2/META-4 | exiftool missing (`FileNotFoundError` from `subprocess.run`) -> `{}` + error message | E (`tests/test_meta5_kd6_exiftool.py`, `tests/test_baseline_metadata.py`) |
 | ENV-3 | Not tested directly; covered by XFER-5 and EJ-4 | N/A |
-| ENV-4 | `os.chflags` raising `AttributeError` is tolerated in move and copy paths (patch `os.chflags` with `side_effect=AttributeError`) | N |
-| ENV-5 | `run.sh` smoke: `./run.sh --help` exits 0 (integration, needs `uv`) | I |
+| ENV-4 | `os.chflags` raising `AttributeError` is tolerated in move and copy paths (patch `os.chflags` with `side_effect=AttributeError`) | E (`tests/test_baseline_transfer.py`) |
+| ENV-5 | `run.sh` smoke: `./run.sh --help` exits 0 (integration, needs `uv`) | I (`tests/test_baseline_safety_nfr.py`) |
 | API | `__version__` equals `pyproject.toml`; checkout beats a stale install; unrelated `pyproject.toml` ignored; metadata without a checkout; fallback `0+unknown` | E (`tests/test_kd4_version.py`) |
-| NFR-1 | with 50 groups, `subprocess.run` for exiftool is called exactly once | N |
-| NFR-2 | no flags beyond those in CLI-1, CLI-9 and CLI-10 (`--help` snapshot) | N |
-| NFR-3 | runtime has no third-party imports (static check on `core.py`/`__main__.py` imports vs stdlib list) | N |
+| NFR-1 | with 50 groups, `subprocess.run` for exiftool is called exactly once | E (`tests/test_baseline_safety_nfr.py`) |
+| NFR-2 | no flags beyond those in CLI-1, CLI-9 and CLI-10 (`--help` snapshot) | E (`tests/test_baseline_cli.py`) |
+| NFR-3 | runtime has no third-party imports (static check on `core.py`/`__main__.py` imports vs stdlib list) | E (`tests/test_baseline_safety_nfr.py`) |

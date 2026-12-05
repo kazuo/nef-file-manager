@@ -25,16 +25,16 @@ First phases of `organize_raw_files`. It prints `Indexing files in <from> (Copy 
 
 | Req | Test case | Status |
 |---|---|---|
-| DISC-1 | nested dirs and mixed extensions are all indexed (observed via which are left vs moved) | N |
+| DISC-1 | nested dirs and mixed extensions are all indexed (observed via which are left vs moved) | E (`tests/test_baseline_discovery.py`) |
 | DISC-6 | AppleDouble, `.DS_Store`, `.partial`, `.Trashes`, `.Spotlight-V100`, nested `._*` (move and copy): untouched, not sent to exiftool, not reported; only-hidden card -> nothing to do | E (`tests/test_kd10_hidden_files.py`) |
-| DISC-2 | `_Rejected/` at top level and nested (`a/_Rejected/b/X.NEF`) untouched; `_rejected` (wrong case) and `my_Rejected` ARE processed | N (existing commit `d08b1b4` has no test) |
-| DISC-3 | empty source -> prints `No files found to organize.`, no summary, no exception | N |
+| DISC-2 | `_Rejected/` at top level and nested (`a/_Rejected/b/X.NEF`) untouched; `_rejected` (wrong case) and `my_Rejected` ARE processed | E (`tests/test_baseline_discovery.py`) |
+| DISC-3 | empty source -> prints `No files found to organize.`, no summary, no exception | E (`tests/test_baseline_discovery.py`) |
 | DISC-4 | source inside target (move and copy) and source == target: files untouched, error printed, no summary, `get_batch_exif` not called | E (`tests/test_kd1_source_target_overlap.py`) |
 | DISC-4/5 | same folder or nested target spelled with different case on case-insensitive APFS -> refused / not re-indexed | E (`tests/test_kd1_source_target_overlap.py`) |
 | DISC-5 | source contains target with an organized file: it is not re-indexed or touched; new files organized | E (`tests/test_kd1_source_target_overlap.py`) |
-| GRP-1 | `A.NEF`+`A.JPG` same group (one metadata lookup, both move); same stem in two directories = two groups; `E.NEF` and `e.jpg` = two groups | N |
+| GRP-1 | `A.NEF`+`A.JPG` same group (one metadata lookup, both move); same stem in two directories = two groups; `E.NEF` and `e.jpg` = two groups | E (`tests/test_baseline_discovery.py`) |
 | GRP-2 | every supported extension in mixed case is transferred; priority nef > mp4, jpeg > heic, mov > mp4, mp4 > nev | E (`tests/test_kd5_nikon_formats.py`) |
-| GRP-2 | remaining pairs (NEF over JPG, JPG over HIF, HIF over MOV) | N |
+| GRP-2 | remaining pairs (NEF over JPG, JPG over HIF, HIF over MOV) | E (`tests/test_baseline_discovery.py`) |
 | GRP-3 | `notes.txt`, `B.ARW` left in place, reported and counted; `.DS_Store` not reported | E (`tests/test_kd5_nikon_formats.py`) |
-| GRP-4 | only non-primary files -> prints `No RAW/Image files found in groups.`, no summary, `get_batch_exif` not called | N |
-| GRP-5 | `B.xmp` with `B.NEF` travels; `B.NEF.xmp` does not | N |
+| GRP-4 | only non-primary files -> prints `No RAW/Image files found in groups.`, no summary, `get_batch_exif` not called | E (`tests/test_baseline_discovery.py`) |
+| GRP-5 | `B.xmp` with `B.NEF` travels; `B.NEF.xmp` does not | E (`tests/test_baseline_discovery.py`) |

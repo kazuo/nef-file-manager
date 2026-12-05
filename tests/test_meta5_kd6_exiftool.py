@@ -11,7 +11,10 @@ import pytest
 from nef_file_manager import core
 from nef_file_manager.core import get_batch_exif
 
-needs_exiftool = pytest.mark.skipif(shutil.which("exiftool") is None, reason="exiftool not installed")
+def needs_exiftool(test):
+    """Real exiftool: integration layer, skipped when it isn't installed."""
+    return pytest.mark.integration(
+        pytest.mark.skipif(shutil.which("exiftool") is None, reason="exiftool not installed")(test))
 # Smallest valid JPEG; exiftool can write a CreateDate into it.
 TINY_JPEG = bytes.fromhex(
     "ffd8ffe000104a46494600010101004800480000ffdb004300" + "ff" * 64 +

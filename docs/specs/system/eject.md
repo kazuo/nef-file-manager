@@ -13,8 +13,8 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 
 | Req | Test case | Status |
 |---|---|---|
-| EJ-1 | nearest mount wins; path itself a mount; resolves to `/` | E partial (`test_get_mount_point`); add path-itself and `None` (all `ismount` False, loop terminates at root) |
-| EJ-2 | no mount point -> message, `subprocess.run` not called | N |
-| EJ-3 | mount `/` or `/System/Volumes/Data` -> not-external message, no `diskutil` | N |
+| EJ-1 | nearest mount wins; path itself a mount; resolves to `/` | E (`tests/test_baseline_eject.py` + existing) |
+| EJ-2 | no mount point -> message, `subprocess.run` not called | E (`tests/test_baseline_eject.py`) |
+| EJ-3 | mount `/` or `/System/Volumes/Data` -> not-external message, no `diskutil` | E (`tests/test_baseline_eject.py`) |
 | EJ-4 | `/Volumes/X` mount: argv `['diskutil','eject','/Volumes/X']`; rc 0 -> success message | E (`test_eject_volume_success`; add message assertion) |
-| EJ-4 | rc != 0 -> `Failed to eject volume: <stderr>`, no raise | N |
+| EJ-4 | rc != 0 -> `Failed to eject volume: <stderr>`, no raise | E (`tests/test_baseline_eject.py`) |

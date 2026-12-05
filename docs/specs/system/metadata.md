@@ -25,23 +25,23 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 | Req | Test case | Status |
 |---|---|---|
 | META-1 | one `subprocess.run` call; argv ends `-@ -`; stdin is the newline-terminated paths, UTF-8 | E (`tests/test_meta5_kd6_exiftool.py`) |
-| META-1 | empty list -> `{}` and `subprocess.run` not called | N |
-| META-2 | result keyed by `SourceFile`; item without it dropped | E partial (`test_get_batch_exif_success`); add dropped-item case |
-| META-3 | message printed with group count | N |
+| META-1 | empty list -> `{}` and `subprocess.run` not called | E (`tests/test_baseline_metadata.py`) |
+| META-2 | result keyed by `SourceFile`; item without it dropped | E (`tests/test_baseline_metadata.py` + existing) |
+| META-3 | message printed with group count | E (`tests/test_baseline_metadata.py`) |
 | META-4 | empty or non-JSON stdout, exiftool missing -> `{}` + printed error | E (`tests/test_meta5_kd6_exiftool.py`) |
-| META-4 | full pipeline after total failure: summary, 0 transferred, all files left, incomplete | N |
+| META-4 | full pipeline after total failure: summary, 0 transferred, all files left, incomplete | E (`tests/test_baseline_metadata.py`) |
 | META-6 | NEV (+WAV companion) dated by mtime and not sent to exiftool, NEF in the same run via exiftool; only-NEV run sends exiftool nothing | E (`tests/test_kd5_nikon_formats.py`) |
 | DATE-1 | `FileModifyDate` used only when no other field present | E (`tests/test_kd5_nikon_formats.py`) |
 | META-5 | exit 1 with valid JSON -> entries kept, `exiftool:` lines printed | E (`tests/test_meta5_kd6_exiftool.py`) |
 | META-5/KD-6 | real exiftool: non-ASCII path, AppleDouble junk, 6,000 long missing paths (~1.3 MB on stdin) | I (`tests/test_meta5_kd6_exiftool.py`) |
 | META-8 | relative ` lead`, `#hash`, `-ver` paths read correctly and keyed by caller strings; `link/../A.JPG` through a symlink and duplicate spellings each get the result; missing `no - such.NEF` reported per file; every file failing -> per-file `exiftool: Error` lines, no total-failure message (real exiftool) | I (`tests/test_meta5_kd6_exiftool.py`) |
 | META-7 | path with newline not sent, message printed | E (`tests/test_meta5_kd6_exiftool.py`) |
-| META | real `exiftool` on a generated JPEG with known `CreateDate` returns matching `SourceFile` key and date | I |
-| DATE-1 | CreateDate wins when all three present and differ | N |
+| META | real `exiftool` on a generated JPEG with known `CreateDate` returns matching `SourceFile` key and date | I (`tests/test_baseline_metadata.py`) |
+| DATE-1 | CreateDate wins when all three present and differ | E (`tests/test_baseline_metadata.py`) |
 | DATE-1 | fallback to `DateTimeOriginal` | E (`test_get_image_datetime_fallback`) |
-| DATE-1 | invalid `CreateDate` + valid `ModifyDate` -> ModifyDate used | N |
-| DATE-1 | `{}`/only unrelated keys -> `None` | N |
-| DATE-2 | list value uses first element; `+02:00` suffix and `.123` sub-seconds ignored; value shorter than 19 chars -> `None`; non-string (`None`, int) -> falls through without raising | N |
+| DATE-1 | invalid `CreateDate` + valid `ModifyDate` -> ModifyDate used | E (`tests/test_baseline_metadata.py`) |
+| DATE-1 | `{}`/only unrelated keys -> `None` | E (`tests/test_baseline_metadata.py`) |
+| DATE-2 | list value uses first element; `+02:00` suffix and `.123` sub-seconds ignored; value shorter than 19 chars -> `None`; non-string (`None`, int) -> falls through without raising | E (`tests/test_baseline_metadata.py`) |
 | DATE-2 | empty list falls through to the next field / `None` | E (`tests/test_kd12_kd13.py`) |
-| DATE-3 | all invalid -> `None` (`0000:00:00 00:00:00`, `"invalid format"`) | E partial (`test_get_image_datetime_invalid`) + N |
+| DATE-3 | all invalid -> `None` (`0000:00:00 00:00:00`, `"invalid format"`) | E (`tests/test_baseline_metadata.py` + existing) |
 | basic | valid CreateDate | E (`test_get_image_datetime_valid`) |
