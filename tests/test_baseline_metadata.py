@@ -4,7 +4,7 @@ from datetime import datetime
 
 import pytest
 
-from nef_file_manager import core
+from nef_file_manager import core, metadata
 from nef_file_manager.core import get_batch_exif, get_image_datetime, organize_raw_files
 
 
@@ -12,7 +12,7 @@ from nef_file_manager.core import get_batch_exif, get_image_datetime, organize_r
 def test_empty_list_does_not_run_exiftool(monkeypatch):
     def run(*a, **k):
         raise AssertionError("exiftool must not run")
-    monkeypatch.setattr(core.subprocess, "run", run)
+    monkeypatch.setattr(metadata.subprocess, "run", run)
     assert get_batch_exif([]) == {}
 
 
@@ -30,7 +30,7 @@ def test_total_metadata_failure_leaves_everything(tmp_path, make_tree, tree_list
 
     def no_exiftool(cmd, **k):
         raise FileNotFoundError(cmd[0])
-    monkeypatch.setattr(core.subprocess, "run", no_exiftool)
+    monkeypatch.setattr(metadata.subprocess, "run", no_exiftool)
 
     result = organize_raw_files(str(card), str(tmp_path / "out"))
 
@@ -101,5 +101,5 @@ def test_items_without_source_file_are_dropped(monkeypatch):
     import json
     from types import SimpleNamespace
     out = json.dumps([{"SourceFile": "/a/A.NEF", "CreateDate": "2023:07:15 10:00:00"}, {"CreateDate": "x"}])
-    monkeypatch.setattr(core.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=out, stderr="", returncode=0))
+    monkeypatch.setattr(metadata.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=out, stderr="", returncode=0))
     assert list(get_batch_exif(["/a/A.NEF"])) == ["/a/A.NEF"]

@@ -84,7 +84,7 @@ def test_get_mount_point(mock_ismount):
     mock_ismount.side_effect = lambda p: str(p) == '/Volumes/NIKON' or str(p) == '/'
     assert get_mount_point('/Volumes/NIKON/DCIM/100') == '/Volumes/NIKON'
 
-@patch('nef_file_manager.core.get_mount_point')
+@patch('nef_file_manager.volume.get_mount_point')
 @patch('subprocess.run')
 def test_eject_volume_success(mock_run, mock_get_mount):
     mock_get_mount.return_value = '/Volumes/NIKON'

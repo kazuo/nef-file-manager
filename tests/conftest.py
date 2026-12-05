@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from nef_file_manager import core
+from nef_file_manager import core, metadata
 
 
 def _make_tree(root: Path, paths: list[str]) -> Path:
@@ -57,7 +57,7 @@ def fake_exif(monkeypatch):
                 out[p] = {"SourceFile": p, "CreateDate": date} if date else {"SourceFile": p}
             return out
 
-        monkeypatch.setattr(core, "get_batch_exif", fake)
+        monkeypatch.setattr(metadata, "get_batch_exif", fake)
         return calls
 
     return install
