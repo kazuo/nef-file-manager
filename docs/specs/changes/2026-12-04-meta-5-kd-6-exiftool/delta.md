@@ -10,6 +10,10 @@
 
 - `META-7`: a path containing `\n` MUST NOT be sent; print `Cannot read metadata for a path containing a newline: <repr>`. [BASELINE]
 
+## Added after review (2026-12-04)
+
+- `META-8`: send absolute paths and map results back to the caller's strings; an all-files-failed batch is reported per file, not as a total failure.
+
 ## Tests (`tests/test_meta5_kd6_exiftool.py`)
 
 | Req | Test case | Status |

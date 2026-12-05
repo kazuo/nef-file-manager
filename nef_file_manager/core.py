@@ -224,32 +224,45 @@ def get_batch_exif(file_paths: List[str]) -> Dict[str, dict]:
     those results are kept and its per-file errors are printed. Only a missing
     exiftool or unusable output is a total failure ({}).
     """
-    sendable = []
+    # Send absolute paths: in an -@ file a line starting with '#' is a comment,
+    # leading spaces are trimmed and '-' starts an option, which only a relative
+    # path can begin with. Results are mapped back to the caller's strings.
+    sent_to_original: Dict[str, str] = {}
     for p in file_paths:
         if "\n" in p:
             print(f"Cannot read metadata for a path containing a newline: {p!r}")
         else:
-            sendable.append(p)
-    if not sendable:
+            sent_to_original[os.path.abspath(p)] = p
+    if not sent_to_original:
         return {}
 
     try:
         result = subprocess.run(
             ['exiftool', '-j', '-CreateDate', '-DateTimeOriginal', '-ModifyDate', '-@', '-'],
-            input="".join(f"{p}\n" for p in sendable),
+            input="".join(f"{p}\n" for p in sent_to_original),
             capture_output=True,
             encoding="utf-8",
         )
+        # exiftool reports a file it could not read as "Error: <reason> - <path>"
+        per_file_failures = any(
+            line.startswith("Error") and line.rsplit(" - ", 1)[-1] in sent_to_original
+            for line in result.stderr.splitlines()
+        )
+        if result.returncode != 0 or per_file_failures:
+            for line in result.stderr.splitlines():
+                if line.startswith(("Error", "Warning")):
+                    print(f"exiftool: {line}")
+        if not result.stdout.strip() and per_file_failures:
+            return {}  # every file failed individually; already reported above
         try:
             batch_data = json.loads(result.stdout)
         except json.JSONDecodeError:
             detail = result.stderr.strip() or f"exit code {result.returncode}, no JSON output"
             raise RuntimeError(detail)
-        if result.returncode != 0:
-            for line in result.stderr.splitlines():
-                if line.startswith(("Error", "Warning")):
-                    print(f"exiftool: {line}")
-        return {item['SourceFile']: item for item in batch_data if 'SourceFile' in item}
+        return {
+            sent_to_original.get(item['SourceFile'], item['SourceFile']): item
+            for item in batch_data if 'SourceFile' in item
+        }
     except Exception as e:
         print(f"Error during batch metadata extraction: {e}")
         return {}

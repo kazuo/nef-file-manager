@@ -100,3 +100,29 @@ def test_real_exiftool_bad_and_huge_batch(tmp_path):
     assert result[str(good)]["CreateDate"] == "2023:07:15 10:00:00"
     assert str(junk) in result and "CreateDate" not in result[str(junk)]
     assert not any(m in result for m in missing)
+
+
+# Review follow-ups
+@needs_exiftool
+def test_relative_paths_with_special_leading_chars(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    names = [" lead.JPG", "#hash.JPG", "-ver.JPG", "plain.JPG"]
+    for n in names:
+        (tmp_path / n).write_bytes(TINY_JPEG)
+    subprocess.run(["exiftool", "-q", "-overwrite_original", "-CreateDate=2023:07:15 10:00:00", "--", *names],
+                   check=True, cwd=tmp_path)
+
+    result = get_batch_exif(names)
+
+    assert set(result) == set(names)  # keyed by the caller's own strings
+    assert all(result[n]["CreateDate"] == "2023:07:15 10:00:00" for n in names)
+
+
+@needs_exiftool
+def test_every_file_failing_is_reported_per_file(tmp_path, capsys):
+    result = get_batch_exif([str(tmp_path / "gone.NEF")])
+
+    assert result == {}
+    out = capsys.readouterr().out
+    assert "exiftool: Error: File not found" in out
+    assert "Error during batch metadata extraction" not in out

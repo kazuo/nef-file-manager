@@ -10,6 +10,7 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 - META-4 If exiftool cannot run (e.g. not installed) or its stdout is not valid JSON, MUST print `Error during batch metadata extraction: <err>` and return `{}`. Consequence: every group goes to XFER-1, and the run ends incomplete (OUT-4). [BASELINE]
 - META-6 A `.nev` primary (N-RAW video, unreadable by exiftool 13.65) MUST NOT be passed to exiftool. Its metadata is `{"FileModifyDate": <file mtime in local time, %Y:%m:%d %H:%M:%S>}` and the run prints `Using file modified time for <name>`. [BASELINE] (fixed KD-5)
 - META-5 exiftool exits non-zero when any single file fails, but still reports the others. If stdout is valid JSON, its entries MUST be kept, and each stderr line starting with `Error` or `Warning` MUST be printed as `exiftool: <line>`. Failed files come back without dates (XFER-2) or are absent (XFER-1). [BASELINE] (resolved 2026-12-04)
+- META-8 Paths MUST be sent to exiftool as absolute paths (`os.path.abspath`), and results MUST be keyed by the caller's original strings. In an `-@` list a line starting with `#` is a comment, leading spaces are trimmed and `-` starts an option; only relative paths can start that way. If stdout is empty and stderr has per-file errors (`Error: <reason> - <sent path>`), those are printed as `exiftool:` lines and `{}` is returned without the total-failure message. [BASELINE] (review 2026-12-04)
 - META-7 A path containing a newline MUST NOT be sent to exiftool; print `Cannot read metadata for a path containing a newline: <repr>` (the group then falls under XFER-1). [BASELINE]
 
 ## Date selection (`get_image_datetime`)
@@ -33,6 +34,7 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 | DATE-1 | `FileModifyDate` used only when no other field present | E (`tests/test_kd5_nikon_formats.py`) |
 | META-5 | exit 1 with valid JSON -> entries kept, `exiftool:` lines printed | E (`tests/test_meta5_kd6_exiftool.py`) |
 | META-5/KD-6 | real exiftool: non-ASCII path, AppleDouble junk, 6,000 long missing paths (~1.3 MB on stdin) | I (`tests/test_meta5_kd6_exiftool.py`) |
+| META-8 | relative ` lead`, `#hash`, `-ver` paths read correctly and keyed by caller strings; every file failing -> per-file `exiftool: Error` lines, no total-failure message (real exiftool) | I (`tests/test_meta5_kd6_exiftool.py`) |
 | META-7 | path with newline not sent, message printed | E (`tests/test_meta5_kd6_exiftool.py`) |
 | META | real `exiftool` on a generated JPEG with known `CreateDate` returns matching `SourceFile` key and date | I |
 | DATE-1 | CreateDate wins when all three present and differ | N |
