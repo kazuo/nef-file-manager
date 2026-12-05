@@ -1,5 +1,6 @@
 """End-to-end scenarios E2E-1..5 (docs/specs/testing.md), on the worked example in overview.md.
 Filesystem layer: real files, no mocks of Path/shutil/os."""
+import os
 import shutil
 
 import pytest
@@ -79,6 +80,7 @@ def test_e2e3_rerun_is_idempotent(tmp_path, make_tree, tree_bytes, fake_exif, ca
 
 # E2E-4 (real failure, no mocks: an unreadable file makes rsync fail)
 @needs_rsync
+@pytest.mark.skipif(getattr(os, "geteuid", lambda: -1)() == 0, reason="root can read a chmod 000 file")
 def test_e2e4_mixed_failures(tmp_path, make_tree, tree_listing, fake_exif, capsys):
     card = make_tree(tmp_path / "card", [
         "OK1.NEF", "OK1.JPG",            # fine
