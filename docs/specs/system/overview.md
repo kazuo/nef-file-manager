@@ -67,5 +67,5 @@ Summary: 2 groups, 4 files copied, 2 folders created. `_Rejected/DSC_0003.NEF` a
 | ENV-4 | `os.chflags` raising `AttributeError` is tolerated in move and copy paths (patch `os.chflags` with `side_effect=AttributeError`) | N |
 | ENV-5 | `run.sh` smoke: `./run.sh --help` exits 0 (integration, needs `uv`) | I |
 | NFR-1 | with 50 groups, `subprocess.run` for exiftool is called exactly once | N |
-| NFR-2 | no flags beyond those in CLI-1 (`--help` snapshot) | N |
+| NFR-2 | no flags beyond those in CLI-1, CLI-9 and CLI-10 (`--help` snapshot) | N |
 | NFR-3 | runtime has no third-party imports (static check on `core.py`/`__main__.py` imports vs stdlib list) | N |

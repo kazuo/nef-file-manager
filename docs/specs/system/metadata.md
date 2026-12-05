@@ -13,7 +13,7 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 ## Date selection (`get_image_datetime`)
 
 - DATE-1 Fields are tried in order `CreateDate`, `DateTimeOriginal`, `ModifyDate`; the first that is present **and parses** wins. An unparseable earlier field falls through to the next. [BASELINE]
-- DATE-2 A value MAY be a list (first element used) or a string. Only the first 19 characters are parsed with format `%Y:%m:%d %H:%M:%S`; anything after (timezone, sub-seconds) is ignored. No timezone conversion. [BASELINE]
+- DATE-2 A value MAY be a list (first element used; an empty list raises `IndexError`, uncaught) or a string. Only the first 19 characters are parsed with format `%Y:%m:%d %H:%M:%S`; anything after (timezone, sub-seconds) is ignored. No timezone conversion. [BASELINE]
 - DATE-3 If no field yields a valid datetime, return `None`. [BASELINE]
 - Example: `{"CreateDate": "2023:01:15 10:30:00+02:00"}` -> `2023-01-15 10:30:00`.
 

@@ -12,11 +12,11 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 ## Transfer
 
 - XFER-1 If a group's primary has no metadata entry, MUST print `Could not get metadata for <path>` and skip the **whole** group. [BASELINE]
-- XFER-2 If metadata exists but has no valid date, DEST-4 applies: the group is skipped **silently** (no message, not counted as transferred). [BASELINE] [OPEN: should warn] (see KD-9)
+- XFER-2 If metadata exists but has no valid date, DEST-4 applies: the group is skipped **silently** (no message, not counted as transferred). [DEFECT] (KD-9)
 - XFER-3 Otherwise ALL files in the group are transferred into the date folder, preserving filenames (no renaming, no subfolder structure kept). [BASELINE]
 - XFER-4 Per file: print `Moving: <name> -> <dir>` or `Copying: <name> -> <dir>`. [BASELINE]
 - XFER-5 Move mode MUST use `shutil.move` after clearing macOS file flags (`os.chflags(src, 0)`); copy mode MUST use `rsync -ah <src> <dest>` and leave the source in place. [BASELINE]
-- XFER-6 If the destination file already exists it is **deleted first** (flags cleared), then replaced. There is no skip, rename, or compare. [BASELINE] [OPEN: overwrite intended?] (see KD-1, KD-2, KD-8)
+- XFER-6 If the destination file already exists it is **deleted first** (flags cleared), then replaced. There is no skip, rename, or compare. [DEFECT] (KD-1, KD-2, KD-8) [OPEN: overwrite of an identical file intended?]
 - XFER-7 Any exception (including `rsync` non-zero exit) MUST be caught, printed as `Error transferring <name>: <err>`, and yield `False`; processing continues with the next file. [BASELINE]
 - XFER-8 Empty source directories are left behind in move mode. [BASELINE]
 - XFER-9 Files are processed sequentially; there is no concurrency. [BASELINE]
@@ -51,4 +51,4 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 | OUT-2 | `Copied` wording in copy mode; `Moved` in move mode (`Files copied:`/`Files moved:`) | N |
 | OUT-3 | no summary on DISC-3 and GRP-4 paths | N (see `discovery.md`) |
 
-Defect characterization tests for this area (KD-1, KD-2, KD-8, KD-10) live in `../known-defects.md`.
+Defect characterization tests for this area (KD-1, KD-2, KD-8) live in `../known-defects.md`.

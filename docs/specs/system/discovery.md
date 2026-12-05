@@ -29,4 +29,5 @@ First phases of `organize_raw_files`. It prints `Indexing files in <from> (Copy 
 | GRP-2 | priority: for each pair (NEF over JPG, JPG over HIF, HIF over MOV, NEF over MOV) assert `get_batch_exif` receives the higher-priority file (spy on the fake); `.nef` lowercase works | N |
 | GRP-3 | `D.txt`, `G.jpeg`, `C.Nef`, `.DS_Store`, lone `B.xmp` left in place, no output about them | N |
 | GRP-4 | only non-primary files -> prints `No RAW/Image files found in groups.`, no summary, `get_batch_exif` not called | N |
+| KD-10 | AppleDouble `._*` files: characterization in `../known-defects.md` | KD |
 | GRP-5 | `B.xmp` with `B.NEF` travels; `B.NEF.xmp` does not | N |
