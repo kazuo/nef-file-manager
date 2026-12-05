@@ -19,7 +19,7 @@ def run(tmp_path, monkeypatch):
         calls = []
         monkeypatch.setattr(cli, "organize_raw_files",
                             lambda s, t, **k: calls.append((s, t)) or SimpleNamespace(complete=True, files_not_imported=0))
-        monkeypatch.setattr(sys, "argv", ["nef", *[str(tmp_path / a) if a in "ABC" else a for a in argv]])
+        monkeypatch.setattr(sys, "argv", ["nef", *[str(tmp_path / a) if a in ("A", "B", "C", "C/new") else a for a in argv]])
         cli.main()
         (src, tgt), = calls
         return src, tgt
@@ -53,8 +53,17 @@ def test_only_source_flag_uses_default_target(run, capsys):
     ("-s", "A", "B", "C"),
     ("-t", "B", "A", "C"),
 ])
-def test_too_many_folders_is_an_error(run, argv, capsys):
+def test_too_many_folders_is_an_error(run, argv, capsys, tmp_path, monkeypatch):
+    organized = []
+    monkeypatch.setattr(cli, "organize_raw_files", lambda *a, **k: organized.append(a))
     with pytest.raises(SystemExit) as exc:
-        run(*argv)
+        run(*[("C/new" if a == "C" else a) for a in argv])
     assert exc.value.code == 2
     assert "too many folders" in capsys.readouterr().err
+    assert organized == []
+    assert not (tmp_path / "C" / "new").exists()
+    assert not (tmp_path / "home").exists()
+
+
+def test_empty_flag_counts_as_not_given(run):
+    assert run("-s", "", "A", "B") == (run.p("A"), run.p("B"))

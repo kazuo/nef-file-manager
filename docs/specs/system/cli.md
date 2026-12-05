@@ -9,7 +9,7 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 ## Requirements
 
 - CLI-1 `source` and `target` are optional positionals. `-s/--source` and `-t/--target` are alternatives. [BASELINE]
-- CLI-2 Flags fill their own role; positional folders then fill the remaining roles in order (source, then target). Examples: `-s A B` and `-t B A` -> source A, target B. [BASELINE] (fixed KD-3)
+- CLI-2 Flags fill their own role; positional folders then fill the remaining roles in order (source, then target). An empty string (`-s ""`) counts as not given. Examples: `-s A B` and `-t B A` -> source A, target B. [BASELINE] (fixed KD-3)
 - CLI-3 If no source is given, source MUST default to `~/Pictures/Nikon Transfer 2` and print `Using default source folder: <path>`. If no target is given, target MUST default to `~/Pictures/RAW` and print `Using default target folder: <path>`. [BASELINE]
 - CLI-4 `~` in supplied paths MUST be expanded. Leading/trailing whitespace in supplied paths MUST NOT be stripped. [BASELINE]
 - CLI-5 If the source does not exist, and the supplied source string does not end with a space, the CLI MUST retry with one trailing space appended (Nikon volume names such as `/Volumes/NIKON `). If that exists it is used. [BASELINE]
@@ -29,7 +29,8 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 |---|---|---|
 | CLI-1 | positional `src tgt` and flags `-s src -t tgt` and `--source/--target` all reach `organize_raw_files` with the same resolved paths | N |
 | CLI-2/12 | `A B`, `-s A -t B`, long flags, `-s A B`, `B -s A`, `-t B A`, `A -t B` -> source A, target B; `-s A` -> default target | E (`tests/test_kd3_positional_args.py`) |
-| CLI-14 | `-s A -t B C`, `-s A B C`, `-t B A C` -> exit 2, `too many folders` | E (`tests/test_kd3_positional_args.py`) |
+| CLI-2 | `-s "" A B` -> source A, target B (empty flag = not given) | E (`tests/test_kd3_positional_args.py`) |
+| CLI-14 | `-s A -t B C`, `-s A B C`, `-t B A C` -> exit 2, `too many folders`; organize not called, no folder created | E (`tests/test_kd3_positional_args.py`) |
 | CLI-3 | no args: defaults used (patch `Path.home` to `tmp_path`; pre-create default source); both "Using default ..." messages printed | N |
 | CLI-4 | `~/x` expanded; path with leading/trailing spaces is not stripped (real dir with trailing space in name) | E partial (`test_main_source_without_strip`, real dir); `~` expansion N |
 | CLI-5 | real dir `tmp_path/"NIKON "`, user passes `.../NIKON` -> source resolves to the spaced dir | E (`test_main_source_with_trailing_space_fallback`, real dir) |

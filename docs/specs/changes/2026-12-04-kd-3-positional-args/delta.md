@@ -2,7 +2,7 @@
 
 ## Modified
 
-- `CLI-2` (in `system/cli.md`): flags fill their own role; positionals fill the remaining roles in order (source, then target). The old rule "flag wins over a positional for the same role" is removed: such a positional now fills the other role, or is an error (CLI-14).
+- `CLI-2` (in `system/cli.md`): flags fill their own role; positionals fill the remaining roles in order (source, then target). An empty string counts as not given (review, 2026-12-04). The old rule "flag wins over a positional for the same role" is removed: such a positional now fills the other role, or is an error (CLI-14).
 - `CLI-12`: `-s SRC TGT` -> source `SRC`, target `TGT`. `[DEFECT]` -> `[BASELINE]`.
 
 ## Added

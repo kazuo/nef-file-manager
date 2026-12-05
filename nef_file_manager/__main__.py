@@ -56,9 +56,10 @@ Examples:
     
     # Flags fill their own role; positional folders fill the remaining roles in
     # order (source, then target). Leftovers are an error rather than a guess.
-    positionals = [p for p in (args.source, args.target) if p is not None]
-    source_input = args.source_flag if args.source_flag is not None else (positionals.pop(0) if positionals else "")
-    target_input = args.target_flag if args.target_flag is not None else (positionals.pop(0) if positionals else "")
+    # An empty string counts as "not given", for flags and positionals alike.
+    positionals = [p for p in (args.source, args.target) if p]
+    source_input = args.source_flag or (positionals.pop(0) if positionals else "")
+    target_input = args.target_flag or (positionals.pop(0) if positionals else "")
     if positionals:
         parser.error(f"too many folders: {', '.join(repr(p) for p in positionals)} "
                      "(give at most one source and one target, as flags or positionals)")
