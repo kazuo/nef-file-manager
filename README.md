@@ -19,7 +19,7 @@ Sorts the files from a Nikon card (Z6III, Z5IIC, Z8) into a `Year/Date` folder h
 ## Requirements
 
 - macOS. `--eject` uses `diskutil`, and `--copy` uses `rsync`; both ship with macOS.
-- [`exiftool`](https://exiftool.org): `brew install exiftool`. Without it, nothing but `.NEV` clips can be dated, and the run ends incomplete.
+- [`exiftool`](https://exiftool.org): `brew install exiftool`. Without it, only `.NEV` clips can be dated; any other photo or clip is left in place and the run ends incomplete.
 - [`uv`](https://docs.astral.sh/uv/), to run with the pinned dependencies.
 
 ## Usage
