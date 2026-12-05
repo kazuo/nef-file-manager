@@ -1,3 +1,4 @@
+import filecmp
 import json
 import os
 import re
@@ -19,6 +20,7 @@ class Stats:
         self.files_transferred = 0
         self.folders_created = 0
         self.total_groups = 0
+        self.groups_renamed = 0
 
     def print_summary(self, copy_only: bool):
         total_time = time.time() - self.start_time
@@ -30,6 +32,7 @@ class Stats:
         print(f"File groups processed: {self.total_groups}")
         print(f"Files {action.lower()}:         {self.files_transferred}")
         print(f"Folders created:      {self.folders_created}")
+        print(f"Groups renamed:       {self.groups_renamed}")
         print("-"*40)
         print(f"Indexing phase:       {self.indexing_time:.2f}s")
         print(f"Metadata phase:       {self.metadata_time:.2f}s")
@@ -126,9 +129,20 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
             stats.folders_created += 1
             
         if to_image_folder:
+            group = file_groups[(parent, stem)]
+            dest_stem = free_group_stem(group, stem, Path(to_image_folder))
+            # free_group_stem guarantees existing destinations are identical, so if all
+            # exist the group was imported before and there is nothing to report.
+            already_imported = all(
+                (Path(to_image_folder) / (dest_stem + p.suffix)).exists() for p in group
+            )
+            if dest_stem != stem and not already_imported:
+                print(f"Name conflict in {to_image_folder}: {stem} -> {dest_stem}")
+                stats.groups_renamed += 1
             # Transfer ALL files in this group (NEF, JPG, MOV, etc)
-            for file_to_move in file_groups[(parent, stem)]:
-                if transfer_single_file(file_to_move, to_image_folder, copy_only):
+            for file_to_move in group:
+                dest_name = dest_stem + file_to_move.suffix
+                if transfer_single_file(file_to_move, to_image_folder, copy_only, dest_name=dest_name):
                     stats.files_transferred += 1
     
     stats.transfer_time = time.time() - t0
@@ -176,6 +190,28 @@ def create_folder(image_exif: dict, base_folder: str) -> Tuple[Optional[str], bo
     return str(folder_date), created
 
 
+def _is_same_or_identical(src: Path, dest: Path) -> bool:
+    """True if dest is the same file as src, or a byte-identical copy of it."""
+    return os.path.samefile(src, dest) or filecmp.cmp(src, dest, shallow=False)
+
+
+def free_group_stem(paths: List[Path], stem: str, folder: Path) -> str:
+    """Pick the stem a group is stored under in folder.
+
+    Returns stem, or stem_1, stem_2, ... : the first candidate for which every
+    member's destination is either absent or already holds an identical file.
+    Different files are therefore never overwritten, and re-importing the same
+    card maps each group back onto the files it produced the first time.
+    """
+    n = 0
+    while True:
+        candidate = stem if n == 0 else f"{stem}_{n}"
+        dests = [(p, folder / (candidate + p.suffix)) for p in paths]
+        if all(not d.exists() or _is_same_or_identical(p, d) for p, d in dests):
+            return candidate
+        n += 1
+
+
 def _clear_flags(path: Path) -> None:
     try:
         os.chflags(path, 0)
@@ -183,26 +219,33 @@ def _clear_flags(path: Path) -> None:
         pass
 
 
-def transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool = False) -> bool:
+def transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool = False,
+                         dest_name: Optional[str] = None) -> bool:
     """Transfers a single file to the destination. Returns True if successful.
 
     The file is first written to a hidden temp name in the destination folder and
     then renamed over the destination, so an existing destination file is only
-    replaced once the new one is complete.
+    replaced once the new one is complete. dest_name defaults to the source name.
     """
-    dest_path = Path(to_image_folder) / file_path.name
-    temp_path = dest_path.with_name(f".{file_path.name}.partial")
+    dest_path = Path(to_image_folder) / (dest_name or file_path.name)
+    temp_path = dest_path.with_name(f".{dest_path.name}.partial")
 
     try:
         if dest_path.exists() and os.path.samefile(file_path, dest_path):
             print(f"Skipping {file_path.name}: already at destination")
             return False
 
+        renamed = f" as {dest_path.name}" if dest_path.name != file_path.name else ""
+
+        if copy_only and dest_path.exists() and filecmp.cmp(file_path, dest_path, shallow=False):
+            print(f"Already imported: {file_path.name}{renamed}")
+            return False
+
         if not copy_only:
             _clear_flags(file_path)
 
         action = "Copying" if copy_only else "Moving"
-        print(f"{action}: {file_path.name} -> {to_image_folder}")
+        print(f"{action}: {file_path.name} -> {to_image_folder}{renamed}")
 
         if copy_only:
             subprocess.run(['rsync', '-ah', str(file_path), str(temp_path)], check=True)

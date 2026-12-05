@@ -27,7 +27,8 @@ Pipeline (`organize_raw_files`), in order: [discovery and grouping](discovery.md
 | `get_batch_exif(file_paths: list[str]) -> dict[str, dict]` | One `exiftool` call; returns `{SourceFile: metadata}`; `{}` on empty input or any error. |
 | `get_image_datetime(exif: dict) -> datetime \| None` | See DATE rules. |
 | `create_folder(exif: dict, base_folder: str) -> tuple[str \| None, bool]` | Creates `<base>/<YYYY>/<YYYY-MM-DD>`; returns `(path, created_date_folder)` or `(None, False)` if no date. |
-| `transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool = False) -> bool` | Moves/copies one file; True on success, never raises. |
+| `transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool = False, dest_name: str \| None = None) -> bool` | Moves/copies one file, stored as `dest_name` (default: same name); True on success, never raises. |
+| `free_group_stem(paths: list[Path], stem: str, folder: Path) -> str` | Destination stem for a group per XFER-12. Importable from `core`. |
 | `get_mount_point(path: str) -> str \| None` | Walks up from the resolved path to the nearest mount point. |
 | `eject_volume(path: str) -> None` | Ejects the volume if it is under `/Volumes/`. |
 

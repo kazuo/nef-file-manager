@@ -68,3 +68,4 @@ Rule of thumb: if a statement describes behavior a user or caller could observe,
 | [2026-11-29-baseline](changes/2026-11-29-baseline/proposal.md) | baseline | done |
 | [2026-12-04-kd-1-source-inside-target](changes/2026-12-04-kd-1-source-inside-target/proposal.md) | bug fix (KD-1) | done |
 | [2026-12-04-kd-8-atomic-replace](changes/2026-12-04-kd-8-atomic-replace/proposal.md) | bug fix (KD-8) | done |
+| [2026-12-04-kd-2-rename-on-conflict](changes/2026-12-04-kd-2-rename-on-conflict/proposal.md) | bug fix (KD-2) | done |

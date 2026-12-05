@@ -61,7 +61,7 @@ These use the worked example in `system/overview.md` and are the main refactorin
 ## Exit criteria for the baseline
 
 1. Every requirement ID in `system/` has at least one test (or an explicit "gap" row).
-2. All `KD-n` have a marked characterization test, and `SAFE-4`/KD-1/2/8 have strict-xfail desired-behavior tests.
+2. All open `KD-n` have a marked characterization test. (KD-1/2/8 are fixed and have desired-behavior tests.)
 3. E2E-1 to E2E-4 pass without mocking `Path`, `shutil`, or `os`.
 4. Line coverage of `core.py` and `__main__.py` >= 95% (`pytest --cov`; add `pytest-cov` to the dev group). Branch coverage reported, not gated.
 5. Only after 1-4 are met does refactoring start. Bug fixes (via `changes/`) may proceed earlier, each with its own tests. Open `[OPEN]` items need an owner decision first or remain pinned as-is.

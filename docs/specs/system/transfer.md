@@ -16,16 +16,19 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 - XFER-3 Otherwise ALL files in the group are transferred into the date folder, preserving filenames (no renaming, no subfolder structure kept). [BASELINE]
 - XFER-4 Per file: print `Moving: <name> -> <dir>` or `Copying: <name> -> <dir>`. [BASELINE]
 - XFER-5 Move mode MUST use `shutil.move` after clearing macOS file flags (`os.chflags(src, 0)`); copy mode MUST use `rsync -ah <src> <temp>` and leave the source in place. Both write to the temp name from XFER-11. [BASELINE]
-- XFER-6 If the destination file already exists and is a different file (XFER-10), it is **replaced** (flags cleared just before the XFER-11 rename). There is no skip, rename, or compare. [BASELINE] [OPEN: overwrite intended?] (see KD-2)
+- XFER-6 A destination file is only ever replaced when it is byte-identical to the source, in move mode (XFER-14); flags are cleared just before the XFER-11 rename. Differing files are never overwritten (XFER-12). [BASELINE] (fixed KD-2)
 - XFER-10 If the destination exists and is the same file as the source (`os.path.samefile`: same path, symlink, or case-insensitive name match), the file MUST NOT be deleted or transferred; print `Skipping <name>: already at destination` and return `False` (not counted as transferred). [BASELINE] (fixed KD-1)
 - XFER-11 The new file MUST be written to `<dest_dir>/.<name>.partial` and then renamed over `<dest_dir>/<name>` with `os.replace`. An existing destination MUST remain intact until that rename. On failure, the temp file MUST be removed if the source still exists, and kept otherwise (it may be the only copy). [BASELINE] (fixed KD-8)
+- XFER-12 For each group, the destination stem MUST be the first of `<stem>`, `<stem>_1`, `<stem>_2`, ... for which every member's destination `<stem'><suffix>` is absent, is the source itself, or is byte-identical to the member. All members use that stem, so sidecars stay paired. Example: `100/DSC_0001.NEF` and `101/DSC_0001.{NEF,xmp}` on one day -> `DSC_0001.NEF`, `DSC_0001_1.NEF`, `DSC_0001_1.xmp`. [BASELINE] (fixed KD-2)
+- XFER-13 If the chosen stem differs from the original and at least one member is not yet at its destination, MUST print `Name conflict in <dir>: <stem> -> <stem'>` and count the group in `Groups renamed`. Per-file messages end with ` as <newname>` when renamed. [BASELINE]
+- XFER-14 Copy mode: if the destination is byte-identical to the source, MUST print `Already imported: <name>` (plus ` as <newname>` when renamed), transfer nothing, and not count it. Move mode transfers as usual (replacing the identical copy, emptying the card). [BASELINE]
 - XFER-7 Any exception (including `rsync` non-zero exit) MUST be caught, printed as `Error transferring <name>: <err>`, and yield `False`; processing continues with the next file. [BASELINE]
 - XFER-8 Empty source directories are left behind in move mode. [BASELINE]
 - XFER-9 Files are processed sequentially; there is no concurrency. [BASELINE]
 
 ## Summary and statistics
 
-- OUT-1 After transfer, MUST print a block delimited by `====` lines titled `ORGANIZATION SUMMARY` containing: file groups processed (count of groups with a primary file, not groups successfully transferred), files copied/moved (count of successful per-file transfers), folders created (DEST-3 count), indexing/metadata/transfer phase durations (2 decimals), and total elapsed. [BASELINE]
+- OUT-1 After transfer, MUST print a block delimited by `====` lines titled `ORGANIZATION SUMMARY` containing: file groups processed (count of groups with a primary file, not groups successfully transferred), files copied/moved (count of successful per-file transfers), folders created (DEST-3 count), groups renamed (XFER-13 count), indexing/metadata/transfer phase durations (2 decimals), and total elapsed. [BASELINE]
 - OUT-2 The verb is `copied` in copy mode, `moved` otherwise. [BASELINE]
 - OUT-3 No summary is printed on the early-return paths DISC-3 and GRP-4. [BASELINE]
 
@@ -44,9 +47,12 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 | XFER-4 | `Moving:` / `Copying:` messages | N |
 | XFER-5 | move: source gone, dest content equal, `os.chflags` called on source | E (`test_transfer_single_file_move`, real fs) |
 | XFER-5 | copy: rsync argv is `['rsync','-ah',src,<dest_dir>/.<name>.partial]`, then `os.replace(temp, dest)` | E (`test_transfer_single_file_copy_rsync`) |
-| XFER-6 | dest exists with different content -> replaced (move and copy, real rsync); immutable dest replaced; no temp left | E (`tests/test_kd8_atomic_replace.py`) |
+| XFER-6 | identical-content dest replaced in move mode; immutable dest replaced; no temp left (note: KD-8 tests use differing content via `transfer_single_file` directly, below the XFER-12 planner) | E (`tests/test_kd8_atomic_replace.py`, `tests/test_kd2_name_conflicts.py`) |
 | XFER-11 | partial write then failure (rsync and move) -> existing dest keeps old content, source intact, no temp left | E (`tests/test_kd8_atomic_replace.py`) |
 | XFER-10 | dest == src (move and copy) and dest symlinked to src: file intact, returns `False`, skip message | E (`tests/test_kd1_source_target_overlap.py`) |
+| XFER-12/13 | same-name groups from two card folders (move and copy) -> `_1` group, pairs intact, message + summary count; existing `A`, `A_1` -> `A_2` | E (`tests/test_kd2_name_conflicts.py`) |
+| XFER-12/13 | re-run same card -> identical tree, no conflict message, 0 copied | E (`tests/test_kd2_name_conflicts.py`) |
+| XFER-14 | identical dest: copy -> `Already imported`; move -> card emptied | E (`tests/test_kd2_name_conflicts.py`) |
 | XFER-7 | rsync `CalledProcessError` -> returns False, error printed, subsequent files still transferred; `shutil.move` raising -> False | N |
 | XFER-8 | empty source dirs remain after move | N |
 | XFER-9 | processing order does not matter to outcome (no assertion on order) | N/A |
@@ -55,4 +61,4 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 | OUT-2 | `Copied` wording in copy mode; `Moved` in move mode (`Files copied:`/`Files moved:`) | N |
 | OUT-3 | no summary on DISC-3 and GRP-4 paths | N (see `discovery.md`) |
 
-Defect characterization tests for this area (KD-2, KD-10) live in `../known-defects.md`.
+Defect characterization tests for this area (KD-10) live in `../known-defects.md`.
