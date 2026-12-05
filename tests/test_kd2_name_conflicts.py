@@ -160,3 +160,20 @@ def test_new_sidecar_joins_its_already_imported_group(tmp_path, make_tree, tree_
     organize_raw_files(str(card), str(out), copy_only=True)
 
     assert tree_listing(out) == [f"{DAY}/A.NEF", f"{DAY}/A.WAV"]
+
+
+def test_dual_slot_second_card_uses_one_extra_exiftool_call(tmp_path, make_tree, tree_listing, fake_exif):
+    """Capture times of library files are read once per date folder, not once per file."""
+    names = [f"DSC_{i:04d}" for i in range(1, 51)]
+    slot1 = make_tree(tmp_path / "slot1", [f"{n}.NEF" for n in names])
+    slot2 = make_tree(tmp_path / "slot2", [f"{n}.JPG" for n in names])
+    out = tmp_path / "out"
+    calls = fake_exif()
+    organize_raw_files(str(slot1), str(out))
+    calls.clear()
+
+    organize_raw_files(str(slot2), str(out))
+
+    assert len(calls) <= 2          # the card's own batch + one read of the day folder
+    assert len(tree_listing(out)) == 100
+    assert not any("_1." in f for f in tree_listing(out))

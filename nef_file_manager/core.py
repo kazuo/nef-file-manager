@@ -171,6 +171,7 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
 
     # Step 4: Transfer groups
     t0 = time.time()
+    time_cache: Dict[Path, Dict[str, Optional[datetime]]] = {}  # see free_group_stem
     for file_path_str, (parent, stem) in primary_files_map.items():
         group = file_groups[(parent, stem)]
         if file_path_str not in metadata_lookup:
@@ -194,7 +195,8 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
                 stats.groups_no_date.append(Path(file_path_str))
                 stats.files_not_imported += len(group)
             else:
-                dest_stem = free_group_stem(group, stem, Path(to_image_folder), capture_exif=exif_data)
+                dest_stem = free_group_stem(group, stem, Path(to_image_folder), capture_exif=exif_data,
+                                            time_cache=time_cache)
                 # free_group_stem guarantees existing destinations are identical, so if all
                 # exist the group was imported before and there is nothing to report.
                 already_imported = all(
@@ -215,6 +217,9 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
                         stats.files_failed.append(file_to_move)
                         stats.files_not_imported += 1
                     attempted.add(file_to_move)  # only once counted, so a raise still counts it below
+                    folder_times = time_cache.get(Path(to_image_folder))
+                    if folder_times is not None and outcome is TransferOutcome.TRANSFERRED:
+                        folder_times[dest_name.lower()] = get_image_datetime(exif_data)
 
         except Exception as e:
             print(f"Error processing {file_path_str}: {e}")
@@ -327,7 +332,8 @@ def _is_same_or_identical(src: Path, dest: Path) -> bool:
 
 
 def free_group_stem(paths: List[Path], stem: str, folder: Path,
-                    capture_exif: Optional[dict] = None) -> str:
+                    capture_exif: Optional[dict] = None,
+                    time_cache: Optional[Dict[Path, Dict[str, Optional[datetime]]]] = None) -> str:
     """Pick the stem a group is stored under in folder.
 
     Returns stem, or stem_1, stem_2, ... : the first candidate where
@@ -337,6 +343,7 @@ def free_group_stem(paths: List[Path], stem: str, folder: Path,
         primary metadata). That pairs a dual-slot RAW (slot 1) and JPEG (slot 2)
         imported card by card, but never two different shots that share a name.
         If either capture time is unknown, they are treated as different shots.
+        Pass a shared time_cache to read each date folder's capture times once.
     Different files are therefore never overwritten, and re-importing the same
     card maps each group back onto the files it produced the first time.
     """
@@ -350,7 +357,7 @@ def free_group_stem(paths: List[Path], stem: str, folder: Path,
             if all(d.exists() for _, d in dests):
                 return candidate  # the whole group is already here
             others = _other_media_under(folder, candidate, own_suffixes)
-            if not others or (own_time is not None and all(_capture_time(o) == own_time for o in others)):
+            if not others or (own_time is not None and all(_capture_time(o, time_cache) == own_time for o in others)):
                 return candidate
         n += 1
 
@@ -371,15 +378,47 @@ def _other_media_under(folder: Path, stem: str, own_suffixes: set) -> List[Path]
     return found
 
 
-def _capture_time(path: Path) -> Optional[datetime]:
-    """Capture time of a file already in the library (exiftool, or mtime for NEV)."""
-    try:
+def _read_capture_times(paths: List[Path]) -> Dict[str, Optional[datetime]]:
+    """Capture times keyed by lower-cased file name: one exiftool call, mtime for NEV."""
+    times: Dict[str, Optional[datetime]] = {}
+    exif_paths = []
+    for path in paths:
         if path.suffix.lower() in MTIME_DATED_EXTENSIONS:
-            return get_image_datetime(file_modify_date(path))
-        exif = get_batch_exif([str(path)]).get(str(path))
-        return get_image_datetime(exif) if exif else None
-    except OSError:
-        return None
+            try:
+                times[path.name.lower()] = get_image_datetime(file_modify_date(path))
+            except OSError:
+                times[path.name.lower()] = None
+        else:
+            exif_paths.append(str(path))
+    lookup = get_batch_exif(exif_paths) if exif_paths else {}
+    for p in exif_paths:
+        exif = lookup.get(p)
+        times[Path(p).name.lower()] = get_image_datetime(exif) if exif else None
+    return times
+
+
+def _capture_time(path: Path,
+                  time_cache: Optional[Dict[Path, Dict[str, Optional[datetime]]]] = None) -> Optional[datetime]:
+    """Capture time of a file already in the library.
+
+    With a time_cache, the first lookup in a folder reads every photo/video in it
+    with a single exiftool call; later lookups are free. Files that appear after
+    that (imported in this run) are added by the caller or read on a miss.
+    """
+    if time_cache is None:
+        return _read_capture_times([path]).get(path.name.lower())
+    folder = path.parent
+    if folder not in time_cache:
+        try:
+            media = [f for f in folder.iterdir()
+                     if f.suffix.lower() in PRIMARY_EXTENSIONS and not f.name.startswith(".")]
+        except OSError:
+            media = []
+        time_cache[folder] = _read_capture_times(media)
+    key = path.name.lower()
+    if key not in time_cache[folder]:
+        time_cache[folder].update(_read_capture_times([path]))
+    return time_cache[folder].get(key)
 
 
 def _clear_flags(path: Path) -> None:
