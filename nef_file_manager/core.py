@@ -2,6 +2,7 @@ import filecmp
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import time
@@ -326,9 +327,11 @@ def transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool 
     The file is first written to a hidden temp name in the destination folder and
     then renamed over the destination, so an existing destination file is only
     replaced once the new one is complete. dest_name defaults to the source name.
+    The temp name is unique per transfer, so a stale temp is never reused and a
+    temp kept as the only copy (see below) is never overwritten.
     """
     dest_path = Path(to_image_folder) / (dest_name or file_path.name)
-    temp_path = dest_path.with_name(f".{dest_path.name}.partial")
+    temp_path = dest_path.with_name(f".{dest_path.name}.{secrets.token_hex(4)}.partial")
 
     try:
         if dest_path.exists() and os.path.samefile(file_path, dest_path):
@@ -360,8 +363,14 @@ def transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool 
         print(f"Error transferring {file_path.name}: {e}")
         # Drop a partial temp file, but only while the source is still intact:
         # if a move already removed the source, the temp file is the only copy.
-        if temp_path.exists() and file_path.exists():
-            temp_path.unlink()
+        try:
+            if temp_path.exists():
+                if file_path.exists():
+                    temp_path.unlink()
+                else:
+                    print(f"Only copy of {file_path.name} kept at {temp_path}")
+        except OSError as cleanup_error:
+            print(f"Could not remove temporary file {temp_path}: {cleanup_error}")
         return TransferOutcome.FAILED
 
 

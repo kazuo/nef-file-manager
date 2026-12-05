@@ -4,6 +4,12 @@
 
 - `XFER-11` (in `system/transfer.md`) The new file MUST be written to `<dest_dir>/.<name>.partial` and then renamed over `<dest_dir>/<name>` with `os.replace`. An existing destination MUST remain intact until that rename. On failure, the temp file MUST be removed if the source still exists, and kept otherwise. [BASELINE]
 
+## Changed after review (2026-12-04)
+
+- Temp name is unique per transfer: `.<name>.<8 hex>.partial` (a fixed name let a later transfer overwrite a kept only-copy, and rsync's quick check could promote a stale temp).
+- When the temp is kept as the only copy, print `Only copy of <name> kept at <temp>`.
+- Failing to remove the temp is printed, never raised.
+
 ## Modified
 
 - `XFER-5`: copy mode runs `rsync -ah <src> <dest_dir>/.<name>.partial` (was `<dest>`); move mode moves to the temp name. Both then follow XFER-11.

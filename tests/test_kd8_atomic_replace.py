@@ -98,3 +98,56 @@ def test_success_replaces_locked_dest(setup, copy_only):
         assert dest.read_text() == "new"
     finally:
         os.chflags(dest, 0)
+
+
+# Review follow-ups (XFER-11)
+def test_move_then_rename_failure_keeps_only_copy_and_says_so(tmp_path, monkeypatch, capsys):
+    src = tmp_path / "card" / "A.NEF"
+    src.parent.mkdir()
+    src.write_text("photo-1")
+    dest_dir = tmp_path / "out"
+    dest_dir.mkdir()
+
+    def fail_replace(a, b):
+        raise OSError("rename failed")
+    monkeypatch.setattr(core.os, "replace", fail_replace)
+
+    assert transfer_single_file(src, str(dest_dir)) is TransferOutcome.FAILED
+
+    kept = [p for p in dest_dir.iterdir()]
+    assert len(kept) == 1 and kept[0].read_text() == "photo-1"   # the only copy survives
+    assert f"Only copy of A.NEF kept at {kept[0]}" in capsys.readouterr().out
+
+
+def test_kept_only_copy_is_not_overwritten_by_next_transfer(tmp_path, monkeypatch):
+    dest_dir = tmp_path / "out"
+    dest_dir.mkdir()
+    monkeypatch.setattr(core.os, "replace", lambda a, b: (_ for _ in ()).throw(OSError("rename failed")))
+    for n, content in [("card1", "photo-1"), ("card2", "photo-2")]:
+        src = tmp_path / n / "A.NEF"
+        src.parent.mkdir()
+        src.write_text(content)
+        transfer_single_file(src, str(dest_dir))
+
+    assert sorted(p.read_text() for p in dest_dir.iterdir()) == ["photo-1", "photo-2"]
+
+
+@needs_rsync
+def test_stale_temp_with_same_size_and_mtime_is_not_promoted(setup):
+    src, dest = setup
+    stale = dest.parent / ".A.NEF.partial"
+    stale.write_text("old")                       # same size as "new"
+    st = src.stat()
+    import os
+    os.utime(stale, (st.st_atime, st.st_mtime))
+
+    assert transfer_single_file(src, str(dest.parent), copy_only=True) is TransferOutcome.TRANSFERRED
+    assert dest.read_text() == "new"
+
+
+def test_cleanup_failure_does_not_raise(setup, monkeypatch):
+    src, dest = setup
+    monkeypatch.setattr(core.subprocess, "run", _partial_then_fail)
+    monkeypatch.setattr(core.Path, "unlink", lambda self, *a, **k: (_ for _ in ()).throw(PermissionError("locked")))
+
+    assert transfer_single_file(src, str(dest.parent), copy_only=True) is TransferOutcome.FAILED

@@ -87,8 +87,11 @@ def test_transfer_single_file_copy_rsync(mock_run, mock_replace):
 
     assert success is TransferOutcome.TRANSFERRED
     args, _ = mock_run.call_args
-    assert args[0] == ['rsync', '-ah', '/src/file.nef', '/dest/2023-01-01/.file.nef.partial']
-    mock_replace.assert_called_once_with(Path('/dest/2023-01-01/.file.nef.partial'), Path('/dest/2023-01-01/file.nef'))
+    assert args[0][:3] == ['rsync', '-ah', '/src/file.nef']
+    temp = Path(args[0][3])
+    assert temp.parent == Path('/dest/2023-01-01')
+    assert temp.name.startswith('.file.nef.') and temp.name.endswith('.partial')
+    mock_replace.assert_called_once_with(temp, Path('/dest/2023-01-01/file.nef'))
 
 @patch('os.path.ismount')
 def test_get_mount_point(mock_ismount):
