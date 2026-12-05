@@ -103,3 +103,47 @@ def test_cli_refuses_source_inside_target(tmp_path, monkeypatch, capsys):
 def test_cli_allows_target_inside_source(tmp_path, monkeypatch):
     called = _run_cli(monkeypatch, str(tmp_path), str(tmp_path / "RAW"))
     assert len(called["organize"]) == 1
+
+
+# Review follow-ups: identity, not spelling (case-insensitive APFS)
+def _case_insensitive(tmp_path):
+    probe = tmp_path / "CaseProbe"
+    probe.mkdir()
+    return (tmp_path / "caseprobe").exists()
+
+
+def test_same_folder_different_case_is_refused(tmp_path, make_tree, tree_listing, fake_exif, capsys):
+    if not _case_insensitive(tmp_path):
+        pytest.skip("case-sensitive filesystem")
+    make_tree(tmp_path / "RAW", ["2023/2023-07-15/DSC_0001.NEF", "2023/2023-07-16/DSC_0001.NEF"])
+    calls = fake_exif()
+
+    result = organize_raw_files(str(tmp_path / "raw"), str(tmp_path / "RAW"))
+
+    assert result.refused and calls == []
+    assert "is inside target folder" in capsys.readouterr().out
+
+
+def test_target_inside_source_different_case_not_reindexed(tmp_path, make_tree, fake_exif):
+    if not _case_insensitive(tmp_path):
+        pytest.skip("case-sensitive filesystem")
+    make_tree(tmp_path, ["card/B.NEF", "RAW/2023/2023-07-15/A.NEF"])
+    calls = fake_exif()
+
+    organize_raw_files(str(tmp_path), str(tmp_path / "raw"))
+
+    assert [p for call in calls for p in call] == [str(tmp_path / "card/B.NEF")]
+
+
+def test_cli_refusal_calls_nothing(tmp_path, monkeypatch):
+    src = tmp_path / "RAW" / "2023"
+    src.mkdir(parents=True)
+    called = []
+    monkeypatch.setattr(cli, "organize_raw_files", lambda *a, **k: called.append("organize"))
+    monkeypatch.setattr(cli, "eject_volume", lambda *a: called.append("eject"))
+    monkeypatch.setattr(sys, "argv", ["nef", "-e", str(src), str(tmp_path / "RAW")])
+
+    with pytest.raises(SystemExit):
+        cli.main()
+
+    assert called == []

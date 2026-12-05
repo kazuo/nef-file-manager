@@ -8,8 +8,8 @@ First phases of `organize_raw_files`. It prints `Indexing files in <from> (Copy 
 
 - DISC-1 MUST walk `from_folder` recursively and collect every **non-hidden** file (any extension; see DISC-6). [BASELINE]
 - DISC-2 MUST skip any directory whose path contains a component exactly equal to `_Rejected` (case-sensitive), including all its descendants. [BASELINE]
-- DISC-4 If `from_folder` equals `to_folder` or is inside it (after `Path.resolve()`), `organize_raw_files` MUST print `Error: Source folder '<src>' is inside target folder '<tgt>'.` and return without indexing, transferring, or printing a summary. [BASELINE] (fixed KD-1)
-- DISC-5 If `to_folder` is inside `from_folder`, discovery MUST skip the `to_folder` subtree. Example: source `~/Pictures`, target `~/Pictures/RAW` -> `~/Pictures/RAW/**` is never indexed. [BASELINE] (fixed KD-1)
+- DISC-4 If `from_folder` equals `to_folder` or is inside it (after `Path.resolve()`, comparing folder identity by device and inode so case-insensitive spellings match), `organize_raw_files` MUST print `Error: Source folder '<src>' is inside target folder '<tgt>'.` and return without indexing, transferring, or printing a summary. [BASELINE] (fixed KD-1)
+- DISC-5 If `to_folder` is inside `from_folder`, discovery MUST skip the `to_folder` subtree, matched by folder identity (device + inode), not spelling. Example: source `~/Pictures`, target `~/Pictures/RAW` -> `~/Pictures/RAW/**` is never indexed. [BASELINE] (fixed KD-1)
 - DISC-6 MUST skip every file and folder below the source whose name starts with `.`: AppleDouble `._*`, `.DS_Store`, `.Trashes`, `.Spotlight-V100`, leftover `.<name>.partial` (XFER-11). They are not transferred, not sent to exiftool, and not reported. [BASELINE] (fixed KD-10)
 - DISC-3 If no files are found, MUST print `No files found to organize.` and return without a summary. [BASELINE]
 
@@ -30,6 +30,7 @@ First phases of `organize_raw_files`. It prints `Indexing files in <from> (Copy 
 | DISC-2 | `_Rejected/` at top level and nested (`a/_Rejected/b/X.NEF`) untouched; `_rejected` (wrong case) and `my_Rejected` ARE processed | N (existing commit `d08b1b4` has no test) |
 | DISC-3 | empty source -> prints `No files found to organize.`, no summary, no exception | N |
 | DISC-4 | source inside target (move and copy) and source == target: files untouched, error printed, no summary, `get_batch_exif` not called | E (`tests/test_kd1_source_target_overlap.py`) |
+| DISC-4/5 | same folder or nested target spelled with different case on case-insensitive APFS -> refused / not re-indexed | E (`tests/test_kd1_source_target_overlap.py`) |
 | DISC-5 | source contains target with an organized file: it is not re-indexed or touched; new files organized | E (`tests/test_kd1_source_target_overlap.py`) |
 | GRP-1 | `A.NEF`+`A.JPG` same group (one metadata lookup, both move); same stem in two directories = two groups; `E.NEF` and `e.jpg` = two groups | N |
 | GRP-2 | every supported extension in mixed case is transferred; priority nef > mp4, jpeg > heic, mov > mp4, mp4 > nev | E (`tests/test_kd5_nikon_formats.py`) |

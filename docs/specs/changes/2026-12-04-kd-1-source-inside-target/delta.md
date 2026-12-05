@@ -7,6 +7,10 @@
 - `DISC-5` (in `system/discovery.md`) If `to_folder` is inside `from_folder`, discovery MUST skip the `to_folder` subtree. Example: source `~/Pictures`, target `~/Pictures/RAW` -> `~/Pictures/RAW/**` is never indexed. [BASELINE]
 - `XFER-10` (in `system/transfer.md`) If the destination exists and is the same file as the source (`os.path.samefile`), the file MUST NOT be deleted or transferred; print `Skipping <name>: already at destination` and return `False`. [BASELINE]
 
+## Changed after review (2026-12-04)
+
+- DISC-4/DISC-5/CLI-13 compare folders by identity (device + inode), not by path text: on case-insensitive APFS, `~/pictures/raw` and `~/Pictures/RAW` are the same folder, and the text comparison let a run re-sort the whole library.
+
 ## Modified
 
 - `XFER-6`: "deleted first" now applies only when the destination is a different file (XFER-10). Note on KD-1 removed.

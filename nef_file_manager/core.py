@@ -74,10 +74,21 @@ class OrganizeResult:
         print("="*40)
 
 
+def _identity(path: Path) -> Optional[Tuple[int, int]]:
+    """(device, inode) of an existing path, else None. Identity, not spelling:
+    on case-insensitive APFS, ~/pictures/raw and ~/Pictures/RAW are one folder."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return (st.st_dev, st.st_ino)
+
+
 def overlap_error(from_folder: str, to_folder: str) -> Optional[str]:
     """Return an error message if the source is the target or lies inside it."""
     src, tgt = Path(from_folder).resolve(), Path(to_folder).resolve()
-    if src.is_relative_to(tgt):
+    tgt_id = _identity(tgt)
+    if src.is_relative_to(tgt) or (tgt_id and any(_identity(p) == tgt_id for p in (src, *src.parents))):
         return f"Error: Source folder '{src}' is inside target folder '{tgt}'."
     return None
 
@@ -94,7 +105,7 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
     # Step 1: Index files and group them by (directory, stem)
     t0 = time.time()
     file_groups: Dict[Tuple[Path, str], List[Path]] = {}
-    target_resolved = Path(to_folder).resolve()
+    target_id = _identity(Path(to_folder))
 
     for root, dirs, files in os.walk(from_folder):
         # Skip rejected folders
@@ -105,7 +116,7 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
         # the target when it lives inside the source
         dirs[:] = [
             d for d in dirs
-            if not d.startswith(".") and (Path(root) / d).resolve() != target_resolved
+            if not d.startswith(".") and (target_id is None or _identity(Path(root) / d) != target_id)
         ]
 
         root_path = Path(root)
