@@ -36,8 +36,6 @@ Pipeline (`organize_raw_files`), in order: [discovery and grouping](discovery.md
 
 Code layout (one module per spec area; every function above is importable from `nef_file_manager.core`, which re-exports them):
 
-The names in `core` are re-exported copies: to change behavior in a test, patch the function in its home module (for example `metadata.get_batch_exif`), not `core.<name>`. The CLI is the exception: `__main__` imports `organize_raw_files`, `eject_volume` and `overlap_error` by name, and tests patch them on `__main__`.
-
 | Module | Contents |
 |---|---|
 | `core.py` | `organize_raw_files` and its phases (`_select_primaries`, `_place_group`); re-exports |
@@ -49,6 +47,8 @@ The names in `core` are re-exported copies: to change behavior in a test, patch 
 | `result.py` | `OrganizeResult`, summary printing |
 | `volume.py` | `get_mount_point`, `eject_volume` |
 | `__main__.py` | CLI: `main()` plus argument helpers |
+
+The names in `core` are re-exported copies: to change behavior in a test, patch the function in its home module (for example `metadata.get_batch_exif`), not `core.<name>`. The CLI is the exception: `__main__` imports `organize_raw_files`, `eject_volume` and `overlap_error` by name, and tests patch `organize_raw_files` and `eject_volume` there.
 
 Tests that replace a function patch it in its home module (e.g. `metadata.get_batch_exif`), since cross-module calls go through the module.
 
