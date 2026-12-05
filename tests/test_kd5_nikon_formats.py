@@ -1,5 +1,5 @@
 """KD-5: every media file a Nikon Z6III / Z5IIC / Z8 writes is transferred.
-Spec: docs/specs/changes/2026-12-04-kd-5-nikon-formats/delta.md
+Spec: docs/specs/system/discovery.md (GRP-2, GRP-3), metadata.md (META-6)
 """
 import os
 import shutil

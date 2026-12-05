@@ -1,6 +1,6 @@
 """The organize pipeline. Every public name of the package is re-exported here, so
 `from nef_file_manager.core import ...` keeps working; the code lives in one module
-per spec area (see docs/specs/changes/2026-12-05-refactor-split-core)."""
+per spec area (see docs/specs/system/overview.md, Code layout)."""
 import time
 from datetime import datetime
 from pathlib import Path

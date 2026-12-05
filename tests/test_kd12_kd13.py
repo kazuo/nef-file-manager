@@ -1,6 +1,6 @@
 """KD-12: the trailing-space fallback never applies to the default source.
 KD-13: an empty list date value falls through instead of raising.
-Spec: docs/specs/changes/2026-12-04-kd-11-12-13-review-findings/delta.md
+Spec: docs/specs/system/cli.md (CLI-5), metadata.md (DATE-2), transfer.md (OUT-5)
 """
 import sys
 from datetime import datetime

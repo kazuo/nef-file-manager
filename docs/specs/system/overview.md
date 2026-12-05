@@ -54,6 +54,8 @@ Tests that replace a function patch it in its home module (e.g. `metadata.get_ba
 
 `__init__.py` exports the first five only (`__all__`); `get_mount_point` and `eject_volume` are importable from `core`. Package `__version__` comes from `pyproject.toml`: the adjacent one if its project name is `nef-file-manager`, else installed metadata, else `0+unknown`; currently `0.1.0`. (fixed KD-4)
 
+Why (version): `0.1.0` is the packaging version (`1.0.0` only ever existed in `__init__.py`); no build backend was added for this because it would change `uv.lock` and how `run.sh --frozen` behaves.
+
 ## Non-functional
 
 - NFR-1 Metadata cost is one `exiftool` process per run, not per file (META-1). [BASELINE]

@@ -1,5 +1,5 @@
 """KD-2: different files with the same name must never overwrite each other.
-Spec: docs/specs/changes/2026-12-04-kd-2-rename-on-conflict/delta.md
+Spec: docs/specs/system/transfer.md (XFER-12, XFER-13, XFER-14)
 """
 import shutil
 

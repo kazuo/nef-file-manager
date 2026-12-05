@@ -1,5 +1,5 @@
 """META-5: one unreadable file must not discard the whole batch. KD-6: no argv-length limit.
-Spec: docs/specs/changes/2026-12-04-meta-5-kd-6-exiftool/delta.md
+Spec: docs/specs/system/metadata.md (META-1, META-5)
 """
 import json
 import shutil

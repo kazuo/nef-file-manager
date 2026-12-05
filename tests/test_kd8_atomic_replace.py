@@ -1,5 +1,5 @@
 """KD-8: an existing destination must survive a failed transfer.
-Spec: docs/specs/changes/2026-12-04-kd-8-atomic-replace/delta.md
+Spec: docs/specs/system/transfer.md (XFER-11)
 """
 import shutil
 import subprocess

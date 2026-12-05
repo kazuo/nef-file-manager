@@ -28,7 +28,7 @@ Register markers in `pyproject.toml` (`[tool.pytest.ini_options] markers = [...]
 - `make_tree(root, spec)`: create files from a list of relative paths (content = the relative path, so contents are traceable). Returns `root`.
 - `fake_exif(date_by_stem=None, default="2023:07:15 10:00:00")`: returns a replacement for `get_batch_exif` mapping each requested path to `{"CreateDate": ...}`; unknown stems can map to `None` (omitted) or `{}` (no date).
 - `tree_listing(root)`: sorted relative file paths, for whole-tree assertions.
-- `fixed_clock`: patches `time.time` where timing output is asserted.
+- `fixed_clock`: patches `time.time` where timing output is asserted. The total elapsed time is captured with the real clock, so only its format is checked.
 
 ## End-to-end scenarios (filesystem layer)
 
@@ -37,7 +37,7 @@ These use the worked example in `system/overview.md` and are the main refactorin
 1. **E2E-1 happy path, move**: spec example; assert exact resulting tree (both source and target) and summary numbers.
 2. **E2E-2 happy path, copy**: same input; source unchanged, target identical to E2E-1.
 3. **E2E-3 re-run idempotency (copy)**: run twice; second run gives the same target tree, no errors, `folders created: 0`.
-4. **E2E-4 mixed failures**: one group without date, one without metadata, one with failing transfer (patched); remaining groups complete; summary numbers match.
+4. **E2E-4 mixed failures**: one group without date, one without metadata, one with failing transfer (a really unreadable file, so rsync fails; no patching, to meet exit criterion 3); remaining groups complete; summary numbers match.
 5. **E2E-5 integration**: generate real JPEGs, set `CreateDate` with `exiftool`, run the true pipeline with real rsync, assert layout.
 
 ## Test data
@@ -60,13 +60,13 @@ These use the worked example in `system/overview.md` and are the main refactorin
 
 ## Exit criteria for the baseline
 
-Status (2026-12-05, see `changes/2026-12-05-baseline-test-suite`): 1-4 are met. Coverage is 98% for `core.py` and `__main__.py` and is enforced by `uv run pytest --cov`. Refactoring may start.
+Status (2026-12-05, PR #3): 1-4 are met. Coverage is 98% for `core.py` and `__main__.py` and is enforced by `uv run pytest --cov`. Refactoring may start.
 
 1. Every requirement ID in `system/` has at least one test (or an explicit "gap" row).
 2. All open `KD-n` have a marked characterization test. (KD-1/2/8 are fixed and have desired-behavior tests.)
 3. E2E-1 to E2E-4 pass without mocking `Path`, `shutil`, or `os`.
 4. Line coverage of `core.py` and `__main__.py` >= 95% (`pytest --cov`; add `pytest-cov` to the dev group). Branch coverage reported, not gated.
-5. Only after 1-4 are met does refactoring start. Bug fixes (via `changes/`) may proceed earlier, each with its own tests. Open `[OPEN]` items need an owner decision first or remain pinned as-is.
+5. Only after 1-4 are met does refactoring start. Bug fixes (each with a change folder) may proceed earlier, each with its own tests. Open `[OPEN]` items need an owner decision first or remain pinned as-is.
 
 ## Suggested order of work
 

@@ -17,9 +17,9 @@ docs/specs/
     transfer.md        destination layout, move/copy, summary output
     eject.md           volume eject
     safety.md          cross-cutting safety properties
-  changes/             one folder per feature or bug fix
+  changes/             work in progress: one folder per open feature or bug fix
     _template/         copy this to start a change
-    YYYY-MM-DD-<slug>/
+    YYYY-MM-DD-<slug>/ deleted when the change merges
       proposal.md      why, scope, decisions, status
       delta.md         requirement changes (added/modified/removed) + test cases
 ```
@@ -27,7 +27,8 @@ docs/specs/
 Two layers, on purpose:
 
 - **`system/` is the source of truth for how the tool behaves today.** Read it to understand the system. Each file is small and self-contained: its requirements and the tests that prove them sit together.
-- **`changes/` records how it got that way.** Each feature or bug fix gets its own folder describing only what it changes. When the change ships, its delta is merged into `system/`.
+- **`changes/` holds work in progress.** Each feature or bug fix gets its own folder describing only what it changes. When the change merges, its delta is folded into `system/` and the folder is deleted.
+- **Git is the changelog.** PRs are squash-merged; the PR title and description become the commit on `main`, so `git log` is the history. There is no changelog file or index of changes.
 
 ## Change workflow
 
@@ -35,9 +36,10 @@ Two layers, on purpose:
 2. **Specify**: fill `proposal.md` (status `draft`) and `delta.md`. Resolve open decisions with the owner; status becomes `accepted`.
 3. **Test first**: write the tests listed in `delta.md`. For defect fixes, the desired-behavior test fails (or is `xfail(strict=True)`) before the fix.
 4. **Implement**: status `in-progress`. Code until the delta's tests pass.
-5. **Merge the delta** (same PR): apply every added/modified/removed requirement and test row to the matching `system/` file. For a defect: retag `[DEFECT]` -> `[BASELINE]`, and mark the KD row fixed with the date and a link to the change folder. Set status `done`.
+5. **Merge the delta** (same PR): apply every added/modified/removed requirement and test row to the matching `system/` file. A decision a future reader needs (especially an owner decision) becomes a one-line `Why:` under its requirement. For a defect: retag `[DEFECT]` -> `[BASELINE]`, and mark the KD row fixed with the date and the PR number.
+6. **Delete the change folder** in the same PR, and write the PR description as the changelog entry: what changed for the user, requirement IDs and `KD-n` touched, decisions, how it was verified.
 
-Change folders are never deleted; they are the history. A PR that changes behavior without a change folder and an updated `system/` file is incomplete.
+A PR that changes behavior without an updated `system/` file is incomplete. Delete the folder in the PR's last commit, so reviewers can still read it in the earlier commits; after the squash merge it lives on in the PR.
 
 ## Rules for requirements
 
@@ -60,22 +62,3 @@ Rule of thumb: if a statement describes behavior a user or caller could observe,
 ## Test-table legend
 
 **E** = covered by an existing test, **N** = new test to write, **I** = integration, **KD** = characterization of a defect.
-
-## Index of changes
-
-| Folder | Kind | Status |
-|---|---|---|
-| [2026-11-29-baseline](changes/2026-11-29-baseline/proposal.md) | baseline | done |
-| [2026-12-04-kd-1-source-inside-target](changes/2026-12-04-kd-1-source-inside-target/proposal.md) | bug fix (KD-1) | done |
-| [2026-12-04-kd-8-atomic-replace](changes/2026-12-04-kd-8-atomic-replace/proposal.md) | bug fix (KD-8) | done |
-| [2026-12-04-kd-2-rename-on-conflict](changes/2026-12-04-kd-2-rename-on-conflict/proposal.md) | bug fix (KD-2) | done |
-| [2026-12-04-kd-5-nikon-formats](changes/2026-12-04-kd-5-nikon-formats/proposal.md) | bug fix (KD-5) | done |
-| [2026-12-04-kd-10-hidden-files](changes/2026-12-04-kd-10-hidden-files/proposal.md) | bug fix (KD-10) | done |
-| [2026-12-04-kd-7-9-result-and-reporting](changes/2026-12-04-kd-7-9-result-and-reporting/proposal.md) | bug fix (KD-7, KD-9) | done |
-| [2026-12-04-kd-3-positional-args](changes/2026-12-04-kd-3-positional-args/proposal.md) | bug fix (KD-3) | done |
-| [2026-12-04-meta-5-kd-6-exiftool](changes/2026-12-04-meta-5-kd-6-exiftool/proposal.md) | bug fix (KD-6) + META-5 | done |
-| [2026-12-04-kd-4-version](changes/2026-12-04-kd-4-version/proposal.md) | bug fix (KD-4) | done |
-| [2026-12-04-kd-11-12-13-review-findings](changes/2026-12-04-kd-11-12-13-review-findings/proposal.md) | bug fix (KD-11 to KD-13), from review | done |
-| [2026-12-05-baseline-test-suite](changes/2026-12-05-baseline-test-suite/proposal.md) | tests | done |
-| [2026-12-05-summary-alignment](changes/2026-12-05-summary-alignment/proposal.md) | change (output format) | done |
-| [2026-12-05-refactor-split-core](changes/2026-12-05-refactor-split-core/proposal.md) | refactor | done |
