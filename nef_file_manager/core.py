@@ -5,7 +5,9 @@ import re
 import shutil
 import subprocess
 import time
+from dataclasses import dataclass, field
 from datetime import datetime
+from enum import Enum
 from pathlib import Path
 from typing import Optional, Dict, List, Tuple
 
@@ -15,27 +17,49 @@ PRIMARY_EXTENSIONS: List[str] = ['.nef', '.jpg', '.jpeg', '.hif', '.heif', '.hei
 # exiftool cannot read these; their date comes from the file's modified time instead.
 MTIME_DATED_EXTENSIONS = {'.nev'}
 
-class Stats:
-    def __init__(self):
-        self.start_time = time.time()
-        self.indexing_time = 0
-        self.metadata_time = 0
-        self.transfer_time = 0
-        self.files_transferred = 0
-        self.folders_created = 0
-        self.total_groups = 0
-        self.groups_renamed = 0
-        self.unsupported_groups = 0
+class TransferOutcome(Enum):
+    TRANSFERRED = "transferred"
+    SKIPPED = "skipped"      # already at the destination (same file or identical copy)
+    FAILED = "failed"
+
+
+@dataclass
+class OrganizeResult:
+    """What a run did. `complete` is False if any supported file was left behind."""
+    refused: bool = False
+    total_groups: int = 0
+    files_transferred: int = 0
+    files_already_present: int = 0
+    files_failed: List[Path] = field(default_factory=list)
+    groups_no_metadata: List[Path] = field(default_factory=list)  # primary file of each group
+    groups_no_date: List[Path] = field(default_factory=list)      # primary file of each group
+    files_not_imported: int = 0
+    folders_created: int = 0
+    groups_renamed: int = 0
+    unsupported_groups: int = 0
+    start_time: float = field(default_factory=time.time)
+    indexing_time: float = 0
+    metadata_time: float = 0
+    transfer_time: float = 0
+
+    @property
+    def complete(self) -> bool:
+        return not self.refused and self.files_not_imported == 0
 
     def print_summary(self, copy_only: bool):
         total_time = time.time() - self.start_time
         action = "Copied" if copy_only else "Moved"
-        
+        status = "complete" if self.complete else f"INCOMPLETE ({self.files_not_imported} file(s) not imported)"
+
         print("\n" + "="*40)
         print("ORGANIZATION SUMMARY")
         print("="*40)
         print(f"File groups processed: {self.total_groups}")
         print(f"Files {action.lower()}:         {self.files_transferred}")
+        print(f"Files already present: {self.files_already_present}")
+        print(f"Files failed:         {len(self.files_failed)}")
+        print(f"Groups no metadata:   {len(self.groups_no_metadata)}")
+        print(f"Groups no date:       {len(self.groups_no_date)}")
         print(f"Folders created:      {self.folders_created}")
         print(f"Groups renamed:       {self.groups_renamed}")
         print(f"Unsupported groups:   {self.unsupported_groups}")
@@ -44,6 +68,8 @@ class Stats:
         print(f"Metadata phase:       {self.metadata_time:.2f}s")
         print(f"Transfer phase:       {self.transfer_time:.2f}s")
         print(f"Total time elapsed:   {total_time:.2f}s")
+        print("-"*40)
+        print(f"Result:               {status}")
         print("="*40)
 
 
@@ -55,13 +81,13 @@ def overlap_error(from_folder: str, to_folder: str) -> Optional[str]:
     return None
 
 
-def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False):
+def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False) -> OrganizeResult:
     error = overlap_error(from_folder, to_folder)
     if error:
         print(error)
-        return
+        return OrganizeResult(refused=True)
 
-    stats = Stats()
+    stats = OrganizeResult()
     print(f"Indexing files in {from_folder} (Copy only: {copy_only})")
     
     # Step 1: Index files and group them by (directory, stem)
@@ -97,7 +123,7 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
 
     if not file_groups:
         print("No files found to organize.")
-        return
+        return stats
 
     # Step 2: Identify "primary" files for metadata extraction
     primary_files_map: Dict[str, Tuple[Path, str]] = {} # path_str -> (parent, stem)
@@ -113,7 +139,7 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
 
     if not primary_files_map:
         print("No RAW/Image files found in groups.")
-        return
+        return stats
         
     stats.total_groups = len(primary_files_map)
 
@@ -131,8 +157,11 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
     # Step 4: Transfer groups
     t0 = time.time()
     for file_path_str, (parent, stem) in primary_files_map.items():
+        group = file_groups[(parent, stem)]
         if file_path_str not in metadata_lookup:
             print(f"Could not get metadata for {file_path_str}")
+            stats.groups_no_metadata.append(Path(file_path_str))
+            stats.files_not_imported += len(group)
             continue
             
         exif_data = metadata_lookup[file_path_str]
@@ -141,8 +170,11 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
         if created:
             stats.folders_created += 1
             
-        if to_image_folder:
-            group = file_groups[(parent, stem)]
+        if not to_image_folder:
+            print(f"No capture date for {file_path_str}, left in place")
+            stats.groups_no_date.append(Path(file_path_str))
+            stats.files_not_imported += len(group)
+        else:
             dest_stem = free_group_stem(group, stem, Path(to_image_folder))
             # free_group_stem guarantees existing destinations are identical, so if all
             # exist the group was imported before and there is nothing to report.
@@ -155,11 +187,18 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
             # Transfer ALL files in this group (NEF, JPG, MOV, etc)
             for file_to_move in group:
                 dest_name = dest_stem + file_to_move.suffix
-                if transfer_single_file(file_to_move, to_image_folder, copy_only, dest_name=dest_name):
+                outcome = transfer_single_file(file_to_move, to_image_folder, copy_only, dest_name=dest_name)
+                if outcome is TransferOutcome.TRANSFERRED:
                     stats.files_transferred += 1
-    
+                elif outcome is TransferOutcome.SKIPPED:
+                    stats.files_already_present += 1
+                else:
+                    stats.files_failed.append(file_to_move)
+                    stats.files_not_imported += 1
+
     stats.transfer_time = time.time() - t0
     stats.print_summary(copy_only)
+    return stats
 
 
 def pick_primary(paths: List[Path]) -> Optional[Path]:
@@ -248,8 +287,8 @@ def _clear_flags(path: Path) -> None:
 
 
 def transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool = False,
-                         dest_name: Optional[str] = None) -> bool:
-    """Transfers a single file to the destination. Returns True if successful.
+                         dest_name: Optional[str] = None) -> TransferOutcome:
+    """Transfers a single file to the destination. Never raises.
 
     The file is first written to a hidden temp name in the destination folder and
     then renamed over the destination, so an existing destination file is only
@@ -261,13 +300,13 @@ def transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool 
     try:
         if dest_path.exists() and os.path.samefile(file_path, dest_path):
             print(f"Skipping {file_path.name}: already at destination")
-            return False
+            return TransferOutcome.SKIPPED
 
         renamed = f" as {dest_path.name}" if dest_path.name != file_path.name else ""
 
         if copy_only and dest_path.exists() and filecmp.cmp(file_path, dest_path, shallow=False):
             print(f"Already imported: {file_path.name}{renamed}")
-            return False
+            return TransferOutcome.SKIPPED
 
         if not copy_only:
             _clear_flags(file_path)
@@ -283,14 +322,14 @@ def transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool 
         if dest_path.exists():
             _clear_flags(dest_path)
         os.replace(temp_path, dest_path)
-        return True
+        return TransferOutcome.TRANSFERRED
     except Exception as e:
         print(f"Error transferring {file_path.name}: {e}")
         # Drop a partial temp file, but only while the source is still intact:
         # if a move already removed the source, the temp file is the only copy.
         if temp_path.exists() and file_path.exists():
             temp_path.unlink()
-        return False
+        return TransferOutcome.FAILED
 
 
 def get_image_datetime(image_exif: dict) -> Optional[datetime]:

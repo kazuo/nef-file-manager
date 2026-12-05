@@ -17,8 +17,8 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 - CLI-7 If the target does not exist, the CLI MUST print `Target folder '<path>' does not exist. Creating it...` and create it with parents. [BASELINE]
 - CLI-8 Source and target MUST be resolved (`Path.resolve()`, symlinks followed) before use, and printed as `Source: <abs>` and `Target: <abs>`. [BASELINE]
 - CLI-9 `-c/--copy` selects copy mode; otherwise move mode. [BASELINE]
-- CLI-10 `-e/--eject` MUST call eject on the resolved source after organizing finishes, in both move and copy mode, regardless of how many files transferred. [BASELINE] (see KD-7)
-- CLI-11 Exit status is 0 on completion even if some files failed or were skipped; only CLI-6 exits non-zero. [BASELINE] (see KD-7)
+- CLI-10 `-e/--eject` MUST call eject on the resolved source after organizing finishes, in both move and copy mode, **only if the run is complete** (OUT-4). Otherwise it MUST print `Not ejecting: <n> file(s) were not imported.` and not eject. [BASELINE] (fixed KD-7)
+- CLI-11 Exit status MUST be 1 if the run is incomplete (OUT-4), and 0 otherwise. CLI-6 and CLI-13 also exit 1. [BASELINE] (fixed KD-7)
 - CLI-13 After resolution (CLI-8), if the source equals the target or is inside it, the CLI MUST print `Error: Source folder '<src>' is inside target folder '<tgt>'.` and exit with status 1 without calling `organize_raw_files` or eject. [BASELINE] (fixed KD-1)
 - CLI-12 Mixing `-s` with a single positional: the positional fills the `source` slot, not `target`. See KD-3. [DEFECT]
 
@@ -36,7 +36,7 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 | CLI-8 | symlinked source/target are resolved; `Source:`/`Target:` lines printed | N |
 | CLI-9 | `-c`/`--copy` -> `copy_only=True`; absent -> `False` | N |
 | CLI-10 | `-e` calls `eject_volume(resolved_source)` after `organize_raw_files` (assert call order); absent -> not called; works with and without `--copy`; called even if organize processed nothing | N |
-| CLI-11 | exit status 0 when `organize_raw_files` reports failures (documents KD-7) | N, KD-7 |
+| CLI-10/11 | incomplete run -> exit 1, eject not called, `Not ejecting` message; incomplete without `-e` -> exit 1; complete -> eject called, no exit | E (`tests/test_kd7_kd9_result.py`) |
 | CLI-12 | `-s SRC TGT` -> target is the default, not `TGT` (documents KD-3) | N, KD-3 |
 | CLI-13 | source inside target -> `SystemExit(1)`, error message; target inside source -> organize called | E (`tests/test_kd1_source_target_overlap.py`) |
 | CLI-help | `--help` exits 0 and lists all options | N |

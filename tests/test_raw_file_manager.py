@@ -12,7 +12,8 @@ from nef_file_manager.core import (
     transfer_single_file, 
     organize_raw_files,
     get_mount_point,
-    eject_volume
+    eject_volume,
+    TransferOutcome,
 )
 
 def test_get_batch_exif_success():
@@ -68,7 +69,7 @@ def test_transfer_single_file_move(tmp_path):
     with patch('os.chflags', wraps=os.chflags) as spy_chflags:
         success = transfer_single_file(source, str(dest_dir), copy_only=False)
 
-    assert success is True
+    assert success is TransferOutcome.TRANSFERRED
     assert not source.exists()
     assert (dest_dir / "file.nef").read_text() == "raw"
     spy_chflags.assert_any_call(source, 0)
@@ -84,7 +85,7 @@ def test_transfer_single_file_copy_rsync(mock_run, mock_replace):
     with patch('pathlib.Path.exists', return_value=False):
         success = transfer_single_file(source, dest_dir, copy_only=True)
 
-    assert success is True
+    assert success is TransferOutcome.TRANSFERRED
     args, _ = mock_run.call_args
     assert args[0] == ['rsync', '-ah', '/src/file.nef', '/dest/2023-01-01/.file.nef.partial']
     mock_replace.assert_called_once_with(Path('/dest/2023-01-01/.file.nef.partial'), Path('/dest/2023-01-01/file.nef'))

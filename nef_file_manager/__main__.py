@@ -104,11 +104,17 @@ Examples:
         print(error)
         sys.exit(1)
 
-    organize_raw_files(final_source, final_target, copy_only=args.copy)
+    result = organize_raw_files(final_source, final_target, copy_only=args.copy)
 
-    # Automatically eject if flag is set
+    # Eject only when everything made it off the card
     if args.eject:
-        eject_volume(final_source)
+        if result.complete:
+            eject_volume(final_source)
+        else:
+            print(f"Not ejecting: {result.files_not_imported} file(s) were not imported.")
+
+    if not result.complete:
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()

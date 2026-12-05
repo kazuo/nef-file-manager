@@ -23,11 +23,11 @@ Pipeline (`organize_raw_files`), in order: [discovery and grouping](discovery.md
 
 | Function | Contract |
 |---|---|
-| `organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False) -> None` | The full pipeline. |
+| `organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False) -> OrganizeResult` | The full pipeline; result per OUT-4. |
 | `get_batch_exif(file_paths: list[str]) -> dict[str, dict]` | One `exiftool` call; returns `{SourceFile: metadata}`; `{}` on empty input or any error. |
 | `get_image_datetime(exif: dict) -> datetime \| None` | See DATE rules. |
 | `create_folder(exif: dict, base_folder: str) -> tuple[str \| None, bool]` | Creates `<base>/<YYYY>/<YYYY-MM-DD>`; returns `(path, created_date_folder)` or `(None, False)` if no date. |
-| `transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool = False, dest_name: str \| None = None) -> bool` | Moves/copies one file, stored as `dest_name` (default: same name); True on success, never raises. |
+| `transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool = False, dest_name: str \| None = None) -> TransferOutcome` | Moves/copies one file, stored as `dest_name` (default: same name); returns `TRANSFERRED`, `SKIPPED` (already there) or `FAILED`; never raises. |
 | `free_group_stem(paths: list[Path], stem: str, folder: Path) -> str` | Destination stem for a group per XFER-12. Importable from `core`. |
 | `pick_primary(paths: list[Path]) -> Path \| None` | Primary file of a group per GRP-2 (`PRIMARY_EXTENSIONS`). Importable from `core`. |
 | `file_modify_date(path: Path) -> dict` | META-6 metadata entry from the file's mtime. Importable from `core`. |

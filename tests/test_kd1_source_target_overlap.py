@@ -7,7 +7,11 @@ import pytest
 
 from nef_file_manager import __main__ as cli
 from nef_file_manager import core
-from nef_file_manager.core import organize_raw_files, transfer_single_file
+from types import SimpleNamespace
+
+from nef_file_manager.core import TransferOutcome, organize_raw_files, transfer_single_file
+
+_DONE = SimpleNamespace(complete=True, files_not_imported=0)
 
 
 # XFER-10
@@ -16,7 +20,7 @@ def test_transfer_onto_itself_keeps_file(tmp_path, capsys, copy_only):
     f = tmp_path / "A.NEF"
     f.write_text("original")
 
-    assert transfer_single_file(f, str(tmp_path), copy_only=copy_only) is False
+    assert transfer_single_file(f, str(tmp_path), copy_only=copy_only) is TransferOutcome.SKIPPED
 
     assert f.read_text() == "original"
     assert "Skipping A.NEF: already at destination" in capsys.readouterr().out
@@ -30,7 +34,7 @@ def test_transfer_onto_symlink_to_itself_keeps_file(tmp_path):
     f.write_text("original")
     (dest_dir / "A.NEF").symlink_to(f)
 
-    assert transfer_single_file(f, str(dest_dir)) is False
+    assert transfer_single_file(f, str(dest_dir)) is TransferOutcome.SKIPPED
     assert f.read_text() == "original"
 
 
@@ -77,7 +81,7 @@ def test_target_inside_source_is_not_reindexed(tmp_path, make_tree, tree_listing
 # CLI-13
 def _run_cli(monkeypatch, *argv):
     called = {"organize": [], "eject": []}
-    monkeypatch.setattr(cli, "organize_raw_files", lambda *a, **k: called["organize"].append(a))
+    monkeypatch.setattr(cli, "organize_raw_files", lambda *a, **k: called["organize"].append(a) or _DONE)
     monkeypatch.setattr(cli, "eject_volume", lambda *a: called["eject"].append(a))
     monkeypatch.setattr(sys, "argv", ["nef", *argv])
     cli.main()

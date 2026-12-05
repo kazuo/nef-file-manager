@@ -1,4 +1,5 @@
 import pytest
+from types import SimpleNamespace
 import sys
 from unittest.mock import patch, MagicMock
 from pathlib import Path
@@ -19,7 +20,7 @@ def test_main_source_not_found_with_repr():
 
 def _run_main(monkeypatch, *argv):
     calls = []
-    monkeypatch.setattr("nef_file_manager.__main__.organize_raw_files", lambda *a, **k: calls.append(a))
+    monkeypatch.setattr("nef_file_manager.__main__.organize_raw_files", lambda *a, **k: calls.append(a) or SimpleNamespace(complete=True, files_not_imported=0))
     monkeypatch.setattr(sys, "argv", ["nef_file_manager", *argv])
     main()
     return calls

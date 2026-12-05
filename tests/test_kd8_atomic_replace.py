@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from nef_file_manager import core
-from nef_file_manager.core import transfer_single_file
+from nef_file_manager.core import TransferOutcome, transfer_single_file
 
 needs_rsync = pytest.mark.skipif(shutil.which("rsync") is None, reason="rsync not installed")
 
@@ -36,7 +36,7 @@ def test_copy_failure_keeps_existing_dest(setup, monkeypatch):
     src, dest = setup
     monkeypatch.setattr(core.subprocess, "run", _partial_then_fail)
 
-    assert transfer_single_file(src, str(dest.parent), copy_only=True) is False
+    assert transfer_single_file(src, str(dest.parent), copy_only=True) is TransferOutcome.FAILED
 
     assert dest.read_text() == "old"
     assert src.read_text() == "new"
@@ -52,7 +52,7 @@ def test_move_failure_keeps_existing_dest(setup, monkeypatch):
 
     monkeypatch.setattr(core.shutil, "move", boom)
 
-    assert transfer_single_file(src, str(dest.parent), copy_only=False) is False
+    assert transfer_single_file(src, str(dest.parent), copy_only=False) is TransferOutcome.FAILED
 
     assert dest.read_text() == "old"
     assert src.read_text() == "new"
@@ -65,7 +65,7 @@ def test_move_failure_keeps_existing_dest(setup, monkeypatch):
 def test_success_replaces_existing_dest(setup, copy_only):
     src, dest = setup
 
-    assert transfer_single_file(src, str(dest.parent), copy_only=copy_only) is True
+    assert transfer_single_file(src, str(dest.parent), copy_only=copy_only) is TransferOutcome.TRANSFERRED
 
     assert dest.read_text() == "new"
     assert src.exists() == copy_only
@@ -80,7 +80,7 @@ def test_success_without_existing_dest(tmp_path, copy_only):
     dest_dir = tmp_path / "dest"
     dest_dir.mkdir()
 
-    assert transfer_single_file(src, str(dest_dir), copy_only=copy_only) is True
+    assert transfer_single_file(src, str(dest_dir), copy_only=copy_only) is TransferOutcome.TRANSFERRED
 
     assert (dest_dir / "A.NEF").read_text() == "new"
     assert sorted(p.name for p in dest_dir.iterdir()) == ["A.NEF"]
@@ -94,7 +94,7 @@ def test_success_replaces_locked_dest(setup, copy_only):
     src, dest = setup
     os.chflags(dest, stat.UF_IMMUTABLE)
     try:
-        assert transfer_single_file(src, str(dest.parent), copy_only=copy_only) is True
+        assert transfer_single_file(src, str(dest.parent), copy_only=copy_only) is TransferOutcome.TRANSFERRED
         assert dest.read_text() == "new"
     finally:
         os.chflags(dest, 0)
