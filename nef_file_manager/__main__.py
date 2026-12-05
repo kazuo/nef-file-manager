@@ -2,7 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .core import organize_raw_files, eject_volume
+from .core import organize_raw_files, eject_volume, overlap_error
 
 def main():
     parser = argparse.ArgumentParser(
@@ -54,9 +54,17 @@ Examples:
 
     args = parser.parse_args()
     
-    # Use flag values if provided, otherwise use positional arguments
-    source_input = (args.source_flag or args.source or "")
-    target_input = (args.target_flag or args.target or "")
+    # Flags fill their own role; positional folders fill the remaining roles in
+    # order (source, then target). Leftovers are an error rather than a guess.
+    # An empty flag counts as "not given". An empty positional still takes its
+    # place in line (it means "use the default"), so `nef "$SRC" "$TGT"` with SRC
+    # unset can never shift TGT into the source role.
+    positionals = [p for p in (args.source, args.target) if p is not None]
+    source_input = args.source_flag or (positionals.pop(0) if positionals else "")
+    target_input = args.target_flag or (positionals.pop(0) if positionals else "")
+    if any(positionals):
+        parser.error(f"too many folders: {', '.join(repr(p) for p in positionals)} "
+                     "(give at most one source and one target, as flags or positionals)")
     
     # Set defaults if no arguments provided
     if not source_input:
@@ -76,7 +84,7 @@ Examples:
     # Validate that source folder exists
     if not source_path.exists():
         # Fallback: check if the folder exists with a trailing space (common for Nikon volumes)
-        if not source_input.endswith(" "):
+        if source_input and not source_input.endswith(" "):
             alt_path = Path(source_input + " ").expanduser()
             if alt_path.exists():
                 source_path = alt_path
@@ -98,12 +106,23 @@ Examples:
     
     print(f"Source: {final_source}")
     print(f"Target: {final_target}")
-    
-    organize_raw_files(final_source, final_target, copy_only=args.copy)
 
-    # Automatically eject if flag is set
+    error = overlap_error(final_source, final_target)
+    if error:
+        print(error)
+        sys.exit(1)
+
+    result = organize_raw_files(final_source, final_target, copy_only=args.copy)
+
+    # Eject only when everything made it off the card
     if args.eject:
-        eject_volume(final_source)
+        if result.complete:
+            eject_volume(final_source)
+        else:
+            print(f"Not ejecting: {result.files_not_imported} file(s) were not imported.")
+
+    if not result.complete:
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()

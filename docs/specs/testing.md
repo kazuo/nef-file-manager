@@ -49,19 +49,19 @@ These use the worked example in `system/overview.md` and are the main refactorin
 
 | Test | Action |
 |---|---|
-| `test_get_batch_exif_success` | Keep; extend (META-1 argv, dropped item) |
+| `test_get_batch_exif_success` | Keep; extend (dropped item). argv/stdin covered in `tests/test_meta5_kd6_exiftool.py` |
 | `test_get_image_datetime_valid/fallback/invalid` | Keep |
 | `test_create_folder` | Replace with real-fs version (patches `get_image_datetime`, `Path.exists`, `Path.mkdir`) |
-| `test_transfer_single_file_move` | Replace with real-fs version (mocks `shutil.move`) |
-| `test_transfer_single_file_copy_rsync` | Keep as unit; add real-fs/integration companion |
+| `test_transfer_single_file_move` | **Done (KD-8)**. Real-fs version |
+| `test_transfer_single_file_copy_rsync` | **Done (KD-8)**. Unit test of argv; real-rsync companions in `tests/test_kd8_atomic_replace.py` |
 | `test_get_mount_point`, `test_eject_volume_success` | Keep; extend |
 | `test_main_source_not_found_with_repr` | Replace: it patches `sys.exit`, so code keeps running past the exit, which hides bugs |
-| `test_main_source_with_trailing_space_fallback`, `test_main_source_without_strip` | Replace with real directories (they patch `Path.exists`/`resolve` with a call-order-dependent `side_effect`, brittle under refactor) |
+| `test_main_source_with_trailing_space_fallback`, `test_main_source_without_strip` | **Done (KD-1)**. Replaced with real directories (they patch `Path.exists`/`resolve` with a call-order-dependent `side_effect`, brittle under refactor) |
 
 ## Exit criteria for the baseline
 
 1. Every requirement ID in `system/` has at least one test (or an explicit "gap" row).
-2. Every open `KD-n` has a marked characterization test or an explicit gap row. KD-1 and KD-8 also have strict-xfail desired-behavior tests; KD-2 gets one once the owner has decided the desired behavior.
+2. All open `KD-n` have a marked characterization test. (KD-1/2/8 are fixed and have desired-behavior tests.)
 3. E2E-1 to E2E-4 pass without mocking `Path`, `shutil`, or `os`.
 4. Line coverage of `core.py` and `__main__.py` >= 95% (`pytest --cov`; add `pytest-cov` to the dev group). Branch coverage reported, not gated.
 5. Only after 1-4 are met does refactoring start. Bug fixes (via `changes/`) may proceed earlier, each with its own tests. Open `[OPEN]` items need an owner decision first or remain pinned as-is.

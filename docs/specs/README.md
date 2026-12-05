@@ -66,3 +66,13 @@ Rule of thumb: if a statement describes behavior a user or caller could observe,
 | Folder | Kind | Status |
 |---|---|---|
 | [2026-11-29-baseline](changes/2026-11-29-baseline/proposal.md) | baseline | done |
+| [2026-12-04-kd-1-source-inside-target](changes/2026-12-04-kd-1-source-inside-target/proposal.md) | bug fix (KD-1) | done |
+| [2026-12-04-kd-8-atomic-replace](changes/2026-12-04-kd-8-atomic-replace/proposal.md) | bug fix (KD-8) | done |
+| [2026-12-04-kd-2-rename-on-conflict](changes/2026-12-04-kd-2-rename-on-conflict/proposal.md) | bug fix (KD-2) | done |
+| [2026-12-04-kd-5-nikon-formats](changes/2026-12-04-kd-5-nikon-formats/proposal.md) | bug fix (KD-5) | done |
+| [2026-12-04-kd-10-hidden-files](changes/2026-12-04-kd-10-hidden-files/proposal.md) | bug fix (KD-10) | done |
+| [2026-12-04-kd-7-9-result-and-reporting](changes/2026-12-04-kd-7-9-result-and-reporting/proposal.md) | bug fix (KD-7, KD-9) | done |
+| [2026-12-04-kd-3-positional-args](changes/2026-12-04-kd-3-positional-args/proposal.md) | bug fix (KD-3) | done |
+| [2026-12-04-meta-5-kd-6-exiftool](changes/2026-12-04-meta-5-kd-6-exiftool/proposal.md) | bug fix (KD-6) + META-5 | done |
+| [2026-12-04-kd-4-version](changes/2026-12-04-kd-4-version/proposal.md) | bug fix (KD-4) | done |
+| [2026-12-04-kd-11-12-13-review-findings](changes/2026-12-04-kd-11-12-13-review-findings/proposal.md) | bug fix (KD-11 to KD-13), from review | done |

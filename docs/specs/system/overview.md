@@ -4,7 +4,7 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 
 ## Purpose and scope
 
-A macOS command-line tool that takes a folder of camera files (Nikon NEF raws plus JPG, HIF, MOV companions), reads each shot's capture date from EXIF via `exiftool`, and places the files into `<target>/<YYYY>/<YYYY-MM-DD>/`. It either moves files or copies them (via `rsync`), and can optionally eject the source volume afterward.
+A macOS command-line tool that takes a folder of camera files (everything a Nikon Z6III, Z5IIC or Z8 writes: NEF, JPG, HIF, MOV, MP4, NEV, plus same-named companions such as WAV voice memos), reads each shot's capture date from EXIF via `exiftool`, and places the files into `<target>/<YYYY>/<YYYY-MM-DD>/`. It either moves files or copies them (via `rsync`), and can optionally eject the source volume afterward.
 
 In scope: CLI, folder scanning, grouping, date extraction, destination layout, transfer, eject, console output.
 Out of scope: GUI, renaming files, deduplication, content verification (checksums), non-macOS platforms, EXIF writing.
@@ -23,15 +23,18 @@ Pipeline (`organize_raw_files`), in order: [discovery and grouping](discovery.md
 
 | Function | Contract |
 |---|---|
-| `organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False) -> None` | The full pipeline. |
+| `organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False) -> OrganizeResult` | The full pipeline; result per OUT-4. |
 | `get_batch_exif(file_paths: list[str]) -> dict[str, dict]` | One `exiftool` call; returns `{SourceFile: metadata}`; `{}` on empty input or any error. |
 | `get_image_datetime(exif: dict) -> datetime \| None` | See DATE rules. |
 | `create_folder(exif: dict, base_folder: str) -> tuple[str \| None, bool]` | Creates `<base>/<YYYY>/<YYYY-MM-DD>`; returns `(path, created_date_folder)` or `(None, False)` if no date. |
-| `transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool = False) -> bool` | Moves/copies one file; True on success, never raises. |
+| `transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool = False, dest_name: str \| None = None) -> TransferOutcome` | Moves/copies one file, stored as `dest_name` (default: same name); returns `TRANSFERRED`, `SKIPPED` (already there) or `FAILED`; never raises. |
+| `free_group_stem(paths: list[Path], stem: str, folder: Path, capture_exif: dict \| None = None) -> str` | Destination stem for a group per XFER-12. Importable from `core`. |
+| `pick_primary(paths: list[Path]) -> Path \| None` | Primary file of a group per GRP-2 (`PRIMARY_EXTENSIONS`). Importable from `core`. |
+| `file_modify_date(path: Path) -> dict` | META-6 metadata entry from the file's mtime. Importable from `core`. |
 | `get_mount_point(path: str) -> str \| None` | Walks up from the resolved path to the nearest mount point. |
 | `eject_volume(path: str) -> None` | Ejects the volume if it is under `/Volumes/`. |
 
-`__init__.py` exports the first five only (`__all__`); `get_mount_point` and `eject_volume` are importable from `core`. Package `__version__` is `"1.0.0"` (see KD-4).
+`__init__.py` exports the first five only (`__all__`); `get_mount_point` and `eject_volume` are importable from `core`. Package `__version__` comes from `pyproject.toml`: the adjacent one if its project name is `nef-file-manager`, else installed metadata, else `0+unknown`; currently `0.1.0`. (fixed KD-4)
 
 ## Non-functional
 
@@ -66,6 +69,7 @@ Summary: 2 groups, 4 files copied, 2 folders created. `_Rejected/DSC_0003.NEF` a
 | ENV-3 | Not tested directly; covered by XFER-5 and EJ-4 | N/A |
 | ENV-4 | `os.chflags` raising `AttributeError` is tolerated in move and copy paths (patch `os.chflags` with `side_effect=AttributeError`) | N |
 | ENV-5 | `run.sh` smoke: `./run.sh --help` exits 0 (integration, needs `uv`) | I |
+| API | `__version__` equals `pyproject.toml`; checkout beats a stale install; unrelated `pyproject.toml` ignored; metadata without a checkout; fallback `0+unknown` | E (`tests/test_kd4_version.py`) |
 | NFR-1 | with 50 groups, `subprocess.run` for exiftool is called exactly once | N |
 | NFR-2 | no flags beyond those in CLI-1, CLI-9 and CLI-10 (`--help` snapshot) | N |
 | NFR-3 | runtime has no third-party imports (static check on `core.py`/`__main__.py` imports vs stdlib list) | N |
