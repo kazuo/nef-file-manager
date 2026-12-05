@@ -31,7 +31,7 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 - OUT-1 After transfer, MUST print a block delimited by `====` lines titled `ORGANIZATION SUMMARY` containing: file groups processed (count of groups with a primary file, not groups successfully transferred), files copied/moved (count of successful per-file transfers), files already present, files failed, groups no metadata, groups no date, folders created (DEST-3 count), groups renamed (XFER-13 count), unsupported groups (GRP-3 count), indexing/metadata/transfer phase durations (2 decimals), total elapsed, and the OUT-4 `Result:` line. [BASELINE]
 - OUT-2 The verb is `copied` in copy mode, `moved` otherwise. [BASELINE]
 - OUT-4 `organize_raw_files` MUST return an `OrganizeResult`. `complete` is true iff the run was not refused and `files_not_imported == 0`, where files not imported = failed files + all files of groups without metadata or date. Unsupported groups and already-present files do not count. The summary ends with `Result: complete` or `Result: INCOMPLETE (<n> file(s) not imported)`. Early returns DISC-3 and GRP-4 return a complete result; DISC-4 returns `refused=True` (not complete). [BASELINE] (fixed KD-7)
-- OUT-5 `organize_raw_files` MUST NOT raise for per-group problems. An unexpected error while placing a group (e.g. unwritable target, a file vanishing mid-run) MUST print `Error processing <primary>: <err>`, add the group's not-yet-attempted files to `files_failed`, and continue with the next group. A NEV whose modified time can't be read is reported and falls under XFER-1. [BASELINE] (review 2026-12-04)
+- OUT-5 `organize_raw_files` MUST NOT raise for per-group problems. An unexpected error while placing a group (e.g. unwritable target, a file vanishing mid-run) MUST print `Error processing <primary>: <err>`, add the group's files not yet counted to `files_failed` (a transfer that raises counts as failed), and continue with the next group. A NEV whose modified time can't be read is reported and falls under XFER-1. [BASELINE] (review 2026-12-04)
 - OUT-3 No summary is printed on the early-return paths DISC-3 and GRP-4. [BASELINE]
 
 ## Tests
@@ -65,7 +65,7 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 | OUT-1 | counts: 2 groups with 3 files each, one group skipped for metadata -> groups processed counts all primaries (including the skipped one), files = successful transfers, folders = new date folders | N |
 | OUT-2 | `Copied` wording in copy mode; `Moved` in move mode (`Files copied:`/`Files moved:`) | N |
 | OUT-4 | complete run; re-run counts already present; empty and unsupported-only cards complete; refused not complete; missing-metadata group counts all files; `Result:` lines | E (`tests/test_kd7_kd9_result.py`) |
-| OUT-5 | unwritable target -> per-group error, 3 files not imported, INCOMPLETE summary, no exception; dangling NEV -> no metadata, other files transferred | E (`tests/test_kd7_kd9_result.py`) |
+| OUT-5 | unwritable target -> per-group error, 3 files not imported, INCOMPLETE summary, no exception; dangling NEV -> no metadata, other files transferred; a raising transfer still counts as failed | E (`tests/test_kd7_kd9_result.py`) |
 | OUT-3 | no summary on DISC-3 and GRP-4 paths | N (see `discovery.md`) |
 
 Defect characterization tests for this area (KD-10) live in `../known-defects.md`.

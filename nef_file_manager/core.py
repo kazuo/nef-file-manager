@@ -206,7 +206,6 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
                 # Transfer ALL files in this group (NEF, JPG, MOV, etc)
                 for file_to_move in group:
                     dest_name = dest_stem + file_to_move.suffix
-                    attempted.add(file_to_move)
                     outcome = transfer_single_file(file_to_move, to_image_folder, copy_only, dest_name=dest_name)
                     if outcome is TransferOutcome.TRANSFERRED:
                         stats.files_transferred += 1
@@ -215,6 +214,7 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
                     else:
                         stats.files_failed.append(file_to_move)
                         stats.files_not_imported += 1
+                    attempted.add(file_to_move)  # only once counted, so a raise still counts it below
 
         except Exception as e:
             print(f"Error processing {file_path_str}: {e}")
@@ -252,13 +252,16 @@ def get_batch_exif(file_paths: List[str]) -> Dict[str, dict]:
     """
     # Send absolute paths: in an -@ file a line starting with '#' is a comment,
     # leading spaces are trimmed and '-' starts an option, which only a relative
-    # path can begin with. Results are mapped back to the caller's strings.
-    sent_to_original: Dict[str, str] = {}
+    # path can begin with. Relative paths are joined to the cwd *without*
+    # normalising ('..' must go through symlinks as the OS would), and every
+    # caller string gets the result, even when two of them name the same file.
+    sent_to_original: Dict[str, List[str]] = {}
     for p in file_paths:
         if "\n" in p:
             print(f"Cannot read metadata for a path containing a newline: {p!r}")
         else:
-            sent_to_original[os.path.abspath(p)] = p
+            sent = p if os.path.isabs(p) else os.path.join(os.getcwd(), p)
+            sent_to_original.setdefault(sent, []).append(p)
     if not sent_to_original:
         return {}
 
@@ -271,7 +274,7 @@ def get_batch_exif(file_paths: List[str]) -> Dict[str, dict]:
         )
         # exiftool reports a file it could not read as "Error: <reason> - <path>"
         per_file_failures = any(
-            line.startswith("Error") and line.rsplit(" - ", 1)[-1] in sent_to_original
+            line.startswith("Error") and any(line.endswith(f" - {sent}") for sent in sent_to_original)
             for line in result.stderr.splitlines()
         )
         if result.returncode != 0 or per_file_failures:
@@ -285,10 +288,12 @@ def get_batch_exif(file_paths: List[str]) -> Dict[str, dict]:
         except json.JSONDecodeError:
             detail = result.stderr.strip() or f"exit code {result.returncode}, no JSON output"
             raise RuntimeError(detail)
-        return {
-            sent_to_original.get(item['SourceFile'], item['SourceFile']): item
-            for item in batch_data if 'SourceFile' in item
-        }
+        results: Dict[str, dict] = {}
+        for item in batch_data:
+            if 'SourceFile' in item:
+                for original in sent_to_original.get(item['SourceFile'], [item['SourceFile']]):
+                    results[original] = item
+        return results
     except Exception as e:
         print(f"Error during batch metadata extraction: {e}")
         return {}

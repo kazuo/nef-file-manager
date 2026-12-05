@@ -187,3 +187,22 @@ def test_vanished_nev_is_reported_not_raised(tmp_path, make_tree, fake_exif, cap
     assert result.files_transferred == 1
     assert result.groups_no_metadata == [card / "B.NEV"]
     assert not result.complete
+
+
+def test_transfer_that_raises_counts_as_failed(tmp_path, make_tree, fake_exif, monkeypatch):
+    """Even if transfer_single_file breaks its 'never raises' contract, the file must count."""
+    card = make_tree(tmp_path / "card", ["A.NEF", "A.JPG"])
+    fake_exif()
+    real = core.transfer_single_file
+
+    def flaky(path, *a, **k):
+        if path.suffix == ".JPG":
+            raise RuntimeError("boom")
+        return real(path, *a, **k)
+    monkeypatch.setattr(core, "transfer_single_file", flaky)
+
+    result = organize_raw_files(str(card), str(tmp_path / "out"))
+
+    assert not result.complete
+    assert result.files_failed == [card / "A.JPG"]
+    assert result.files_not_imported == 1
