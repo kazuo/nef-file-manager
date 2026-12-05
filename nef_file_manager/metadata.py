@@ -4,6 +4,8 @@ import os
 import subprocess
 from datetime import datetime
 from pathlib import Path
+
+from . import media
 from typing import Dict, List, Optional
 
 
@@ -80,3 +82,18 @@ def get_image_datetime(image_exif: dict) -> Optional[datetime]:
             except (ValueError, TypeError, IndexError):
                 continue
     return None
+
+
+def read_run_metadata(primary_paths: List[str]) -> Dict[str, dict]:
+    """Metadata for every primary of a run: one exiftool call for all of them, except
+    NEV clips, which exiftool can't read and which are dated by file mtime (META-6)."""
+    exif_paths = [p for p in primary_paths if Path(p).suffix.lower() not in media.MTIME_DATED_EXTENSIONS]
+    metadata_lookup = get_batch_exif(exif_paths)
+    for p in primary_paths:
+        if Path(p).suffix.lower() in media.MTIME_DATED_EXTENSIONS:
+            print(f"Using file modified time for {Path(p).name}")
+            try:
+                metadata_lookup[p] = file_modify_date(Path(p))
+            except OSError as e:
+                print(f"Could not read modified time of {p}: {e}")
+    return metadata_lookup
