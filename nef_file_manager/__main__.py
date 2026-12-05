@@ -56,11 +56,13 @@ Examples:
     
     # Flags fill their own role; positional folders fill the remaining roles in
     # order (source, then target). Leftovers are an error rather than a guess.
-    # An empty string counts as "not given", for flags and positionals alike.
-    positionals = [p for p in (args.source, args.target) if p]
+    # An empty flag counts as "not given". An empty positional still takes its
+    # place in line (it means "use the default"), so `nef "$SRC" "$TGT"` with SRC
+    # unset can never shift TGT into the source role.
+    positionals = [p for p in (args.source, args.target) if p is not None]
     source_input = args.source_flag or (positionals.pop(0) if positionals else "")
     target_input = args.target_flag or (positionals.pop(0) if positionals else "")
-    if positionals:
+    if any(positionals):
         parser.error(f"too many folders: {', '.join(repr(p) for p in positionals)} "
                      "(give at most one source and one target, as flags or positionals)")
     

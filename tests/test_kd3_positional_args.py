@@ -67,3 +67,17 @@ def test_too_many_folders_is_an_error(run, argv, capsys, tmp_path, monkeypatch):
 
 def test_empty_flag_counts_as_not_given(run):
     assert run("-s", "", "A", "B") == (run.p("A"), run.p("B"))
+
+
+def test_empty_positional_keeps_its_slot(run, capsys):
+    """`nef "$SRC" "$TGT"` with SRC unset must not shift TGT into the source role."""
+    with pytest.raises(SystemExit):           # default source doesn't exist under the fake home
+        run("", "B")
+    out = capsys.readouterr().out
+    assert "Using default source folder" in out
+    assert "Nikon Transfer 2' does not exist." in out
+
+
+def test_empty_trailing_positional_means_default_target(run):
+    src, tgt = run("A", "")
+    assert src == run.p("A") and tgt.endswith("home/Pictures/RAW")
