@@ -45,20 +45,6 @@ def test_get_image_datetime_invalid():
     exif_data = {"CreateDate": "invalid format"}
     assert get_image_datetime(exif_data) is None
 
-@patch('nef_file_manager.core.get_image_datetime')
-@patch('pathlib.Path.mkdir')
-@patch('pathlib.Path.exists')
-def test_create_folder(mock_exists, mock_mkdir, mock_get_dt):
-    mock_get_dt.return_value = datetime(2023, 7, 15)
-    mock_exists.return_value = False
-    
-    base_folder = "/test/base"
-    result_path, created = create_folder({}, base_folder)
-    
-    assert "/2023/2023-07-15" in result_path
-    assert created is True
-    assert mock_mkdir.call_count >= 1
-
 def test_transfer_single_file_move(tmp_path):
     """XFER-5 move: real files; source gone, destination has the content."""
     source = tmp_path / "file.nef"

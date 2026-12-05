@@ -12,7 +12,7 @@ How we prove the requirements in `system/`. Per-requirement test cases live next
 | **Integration** | `@pytest.mark.integration` | Real `exiftool` and `rsync` on generated files; skipped if the tools are absent | Contract with external tools |
 | **Characterization of defects** | `@pytest.mark.known_defect("KD-n")` | As needed | Pin buggy behavior; flips when fixed |
 
-Register markers in `pyproject.toml` (`[tool.pytest.ini_options] markers = [...]`); default run excludes nothing, CI MAY add `-m "not integration"`.
+Register markers in `pyproject.toml` (`[tool.pytest.ini_options] markers = [...]`); default run excludes nothing, CI MAY add `-m "not integration"`. Run with coverage: `uv run pytest --cov` (fails below 95%).
 
 ## Principles
 
@@ -51,14 +51,16 @@ These use the worked example in `system/overview.md` and are the main refactorin
 |---|---|
 | `test_get_batch_exif_success` | Keep; extend (dropped item). argv/stdin covered in `tests/test_meta5_kd6_exiftool.py` |
 | `test_get_image_datetime_valid/fallback/invalid` | Keep |
-| `test_create_folder` | Replace with real-fs version (patches `get_image_datetime`, `Path.exists`, `Path.mkdir`) |
+| `test_create_folder` | **Done (baseline suite)**. Replaced by real-fs tests in `tests/test_baseline_transfer.py` |
 | `test_transfer_single_file_move` | **Done (KD-8)**. Real-fs version |
 | `test_transfer_single_file_copy_rsync` | **Done (KD-8)**. Unit test of argv; real-rsync companions in `tests/test_kd8_atomic_replace.py` |
 | `test_get_mount_point`, `test_eject_volume_success` | Keep; extend |
-| `test_main_source_not_found_with_repr` | Replace: it patches `sys.exit`, so code keeps running past the exit, which hides bugs |
+| `test_main_source_not_found_with_repr` | **Done (baseline suite)**. Replaced by `test_missing_source_exits_1_and_touches_nothing` in `tests/test_baseline_cli.py` |
 | `test_main_source_with_trailing_space_fallback`, `test_main_source_without_strip` | **Done (KD-1)**. Replaced with real directories (they patch `Path.exists`/`resolve` with a call-order-dependent `side_effect`, brittle under refactor) |
 
 ## Exit criteria for the baseline
+
+Status (2026-12-05, see `changes/2026-12-05-baseline-test-suite`): 1-4 are met. Coverage is 98% for `core.py` and `__main__.py` and is enforced by `uv run pytest --cov`. Refactoring may start.
 
 1. Every requirement ID in `system/` has at least one test (or an explicit "gap" row).
 2. All open `KD-n` have a marked characterization test. (KD-1/2/8 are fixed and have desired-behavior tests.)
@@ -67,6 +69,8 @@ These use the worked example in `system/overview.md` and are the main refactorin
 5. Only after 1-4 are met does refactoring start. Bug fixes (via `changes/`) may proceed earlier, each with its own tests. Open `[OPEN]` items need an owner decision first or remain pinned as-is.
 
 ## Suggested order of work
+
+All six steps are done (2026-12-05).
 
 1. `conftest.py` fixtures + marker registration.
 2. Pure-logic tests (DATE, GRP via the pipeline, EJ).

@@ -8,5 +8,21 @@ requires-python = ">=3.13"
 [dependency-groups]
 dev = [
     "pytest>=8.3.5",
+    "pytest-cov>=7.1.0",
 ]
 
+
+[tool.pytest.ini_options]
+markers = [
+    "integration: uses real exiftool/rsync/uv; skipped when the tool is missing",
+    "known_defect(id): pins today's behavior of an open KD-n defect; flips when fixed",
+]
+
+[tool.coverage.run]
+source = ["nef_file_manager"]
+branch = true
+
+[tool.coverage.report]
+# testing.md exit criterion 4: line coverage of core.py and __main__.py >= 95%
+fail_under = 95
+show_missing = true
