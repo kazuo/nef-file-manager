@@ -18,7 +18,7 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 - CLI-8 Source and target MUST be resolved (`Path.resolve()`, symlinks followed) before use, and printed as `Source: <abs>` and `Target: <abs>`. [BASELINE]
 - CLI-9 `-c/--copy` selects copy mode; otherwise move mode. [BASELINE]
 - CLI-10 `-e/--eject` MUST call eject on the resolved source after organizing finishes, in both move and copy mode, regardless of how many files transferred. [DEFECT] (KD-7)
-- CLI-11 Exit status is 0 on completion even if some files failed or were skipped. Non-zero only for: CLI-6 (exit 1), argparse usage errors (exit 2), and an unhandled filesystem error during the run, which aborts with a traceback (exit 1, no summary, no eject). [DEFECT] (KD-7)
+- CLI-11 Exit status is 0 on completion even if some files failed or were skipped. Non-zero only for: CLI-6 (exit 1), argparse usage errors (exit 2), and an unhandled filesystem error during the run, which aborts with a traceback (exit 1, no summary, no eject). [DEFECT] (KD-7: no success signal; the traceback is a separate defect, recorded as KD-11)
 - CLI-12 Mixing `-s` with a single positional: the positional fills the `source` slot, not `target`. See KD-3. [DEFECT]
 
 ## Tests (`tests/test_cli.py`)
@@ -36,5 +36,6 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 | CLI-9 | `-c`/`--copy` -> `copy_only=True`; absent -> `False` | N |
 | CLI-10 | `-e` calls `eject_volume(resolved_source)` after `organize_raw_files` (assert call order); absent -> not called; works with and without `--copy`; called even if organize processed nothing | N |
 | CLI-11 | exit status 0 when `organize_raw_files` reports failures (documents KD-7) | N, KD-7 |
+| CLI-11 | argparse usage error -> exit 2; filesystem error mid-run (e.g. a file where the year folder should be) -> traceback, exit 1, eject not called | N |
 | CLI-12 | `-s SRC TGT` -> target is the default, not `TGT` (documents KD-3) | N, KD-3 |
 | CLI-help | `--help` exits 0 and lists all options | N |

@@ -17,7 +17,7 @@ Suggested priority: data loss first (KD-1, KD-8, KD-2), then KD-7, KD-3, then th
 | KD-7 | No success signal: `organize_raw_files` returns `None`, exit code is 0 even when transfers failed, and `--eject` proceeds regardless. In move mode with failures the card could be ejected with files unprocessed. | Eject after partial failure. | Return a result object; eject only if all succeeded. | | open |
 | KD-8 | Dest is deleted **before** the copy/move starts. A failing rsync (disk full, I/O error) loses the pre-existing dest file as well. | Pre-existing file lost on failure. | Transfer to temp name, then atomic replace. | | open |
 | KD-9 | Skipped groups for missing date (XFER-2) are not reported; user cannot tell why files remain. | Silent. | Print a warning per skipped group. | | open |
-| KD-10 | Hidden AppleDouble files (`._DSC_0001.NEF`, created on non-APFS cards) match GRP-2 and are treated as primaries. With real exiftool, a garbage `._*.NEF` comes back with no date (rc 0), so the group is skipped silently (XFER-2); mixed into a batch with other failures it can trigger META-4/META-5. | Silent skip; noisy failures. | Ignore dotfiles explicitly. | | open |
+| KD-10 | Hidden AppleDouble files (`._DSC_0001.NEF`, created on non-APFS cards) match GRP-2 and are treated as primaries. With real exiftool, a garbage `._*.NEF` comes back with no date (rc 0), so the group is skipped silently (XFER-2). | Silent skip; noisy failures. | Ignore dotfiles explicitly. | | open |
 
 ## Characterization tests
 

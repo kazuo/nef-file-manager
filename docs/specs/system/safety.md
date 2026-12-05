@@ -16,4 +16,4 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 | SAFE-1 | copy mode on a full tree: source tree byte-identical afterward (snapshot compare), except KD-1 | N |
 | SAFE-2 | one failing file does not stop or roll back others (XFER-7) | N |
 | SAFE-3 | `_Rejected` never touched in move and copy modes (DISC-2) | N |
-| SAFE-4 | expected-failing: `xfail(strict=True)` tests asserting desired behavior for KD-1, KD-2, KD-8. They give a ready-made definition of done for the fixes | N |
+| SAFE-4 | expected-failing: `xfail(strict=True)` tests asserting desired behavior for KD-1 and KD-8, and for KD-2 once the owner has decided its desired behavior. They give a ready-made definition of done for the fixes | N |
