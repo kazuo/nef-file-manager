@@ -38,7 +38,7 @@ def test_total_metadata_failure_leaves_everything(tmp_path, make_tree, tree_list
     assert not result.complete and result.files_not_imported == 3
     out = capsys.readouterr().out
     assert "Error during batch metadata extraction" in out
-    assert "ORGANIZATION SUMMARY" in out and "Files moved:         0" in out
+    assert "ORGANIZATION SUMMARY" in out and "Files moved:           0" in out
 
 
 # META (integration): real exiftool

@@ -29,7 +29,7 @@ def test_hidden_files_and_folders_are_ignored(tmp_path, make_tree, tree_listing,
         assert (card / rel).read_text() == rel
     out = capsys.readouterr().out
     assert "Left in place" not in out
-    assert "Unsupported groups:   0" in out
+    assert "Unsupported groups:    0" in out
 
 
 def test_only_hidden_files_means_nothing_to_do(tmp_path, make_tree, fake_exif, capsys):

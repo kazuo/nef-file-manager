@@ -35,7 +35,7 @@ def test_conflicting_group_is_renamed_as_a_whole(tmp_path, make_tree, tree_listi
 
     text = capsys.readouterr().out
     assert "Name conflict" in text and "DSC_0001 -> DSC_0001_1" in text
-    assert "Groups renamed:       1" in text
+    assert "Groups renamed:        1" in text
 
 
 def test_conflict_with_existing_library_file(tmp_path, make_tree, tree_listing, fake_exif):
@@ -91,7 +91,7 @@ def test_rerun_same_card_is_idempotent(tmp_path, make_tree, tree_listing, fake_e
     assert tree_listing(out) == first == [f"{DAY}/A.NEF", f"{DAY}/A_1.NEF"]
     text = capsys.readouterr().out
     assert "Name conflict" not in text
-    assert "Files copied:         0" in text
+    assert "Files copied:          0" in text
 
 
 # Review follow-ups: same name, different file type -> pair only if it is the same shot

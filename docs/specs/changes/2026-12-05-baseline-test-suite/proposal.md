@@ -19,5 +19,5 @@
 ## Decisions
 
 - E2E-4 injects its transfer failure with a really unreadable file (rsync fails) instead of patching `shutil`, to meet exit criterion 3.
-- The summary's "Files moved/copied" value sits one column left of the other lines, and the total elapsed time ignores `fixed_clock` (it is captured with the real clock). Both are baseline behavior and are pinned as such, not changed here.
+- The total elapsed time ignores `fixed_clock` (it is captured with the real clock); this is baseline behavior and only its format is checked. (The summary column misalignment noticed here was then fixed separately: `changes/2026-12-05-summary-alignment`.)
 - KD-14 (open) has no characterization test: it needs a FAT/exFAT volume with a DST-crossing timestamp. Recorded as a gap.

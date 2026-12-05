@@ -93,4 +93,4 @@ def test_unsupported_groups_are_reported(tmp_path, make_tree, tree_listing, fake
     assert f"Left in place (unsupported type): {card / 'B.ARW'}" in out
     assert f"Left in place (unsupported type): {card / 'notes.txt'}" in out
     assert ".DS_Store" not in out
-    assert "Unsupported groups:   2" in out
+    assert "Unsupported groups:    2" in out

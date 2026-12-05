@@ -36,8 +36,8 @@ def test_e2e1_happy_path_move(tmp_path, make_tree, tree_listing, fake_exif, caps
     assert (out / "2023/2023-07-15/DSC_0001.NEF").read_text() == "100NCD90/DSC_0001.NEF"
     assert result.complete
     summary = _summary(capsys.readouterr().out)
-    for line in ["File groups processed: 2", "Files moved:         4", "Folders created:      2",
-                 "Unsupported groups:   1", "Result:               complete"]:
+    for line in ["File groups processed: 2", "Files moved:           4", "Folders created:       2",
+                 "Unsupported groups:    1", "Result:                complete"]:
         assert line in summary, line
 
 
@@ -54,7 +54,7 @@ def test_e2e2_happy_path_copy(tmp_path, make_tree, tree_listing, tree_bytes, fak
     assert tree_bytes(card) == before
     assert tree_listing(out) == EXPECTED_TARGET
     assert result.complete and result.files_transferred == 4
-    assert "Files copied:         4" in _summary(capsys.readouterr().out)
+    assert "Files copied:          4" in _summary(capsys.readouterr().out)
 
 
 # E2E-3
@@ -72,8 +72,8 @@ def test_e2e3_rerun_is_idempotent(tmp_path, make_tree, tree_bytes, fake_exif, ca
     assert tree_bytes(out) == first
     assert result.complete
     summary = _summary(capsys.readouterr().out)
-    for line in ["Files copied:         0", "Files already present: 4", "Folders created:      0",
-                 "Files failed:         0", "Groups renamed:       0"]:
+    for line in ["Files copied:          0", "Files already present: 4", "Folders created:       0",
+                 "Files failed:          0", "Groups renamed:        0"]:
         assert line in summary, line
 
 
@@ -101,9 +101,9 @@ def test_e2e4_mixed_failures(tmp_path, make_tree, tree_listing, fake_exif, capsy
     assert result.files_failed == [card / "FAIL.JPG"]
     assert not result.complete and result.files_not_imported == 4
     summary = _summary(capsys.readouterr().out)
-    for line in ["File groups processed: 5", "Files copied:         4", "Files failed:         1",
-                 "Groups no metadata:   1", "Groups no date:       1", "Folders created:      2",
-                 "Result:               INCOMPLETE (4 file(s) not imported)"]:
+    for line in ["File groups processed: 5", "Files copied:          4", "Files failed:          1",
+                 "Groups no metadata:    1", "Groups no date:        1", "Folders created:       2",
+                 "Result:                INCOMPLETE (4 file(s) not imported)"]:
         assert line in summary, line
     assert not any(p.name.endswith(".partial") for p in (tmp_path / "out").rglob("*"))
 

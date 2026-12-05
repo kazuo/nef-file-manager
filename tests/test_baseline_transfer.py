@@ -116,18 +116,18 @@ def test_summary_block(tmp_path, make_tree, fake_exif, fixed_clock, capsys, copy
     summary = _summary(capsys.readouterr().out)
     for line in [
         "File groups processed: 2",          # counts every group with a primary, incl. skipped B
-        f"Files {word}:         3",          # one column left of the others (baseline formatting)
-        "Folders created:      1",
-        "Groups no metadata:   1",
-        "Indexing phase:       0.00s",
-        "Metadata phase:       0.00s",
-        "Transfer phase:       0.00s",
-        "Result:               INCOMPLETE (3 file(s) not imported)",
+        f"Files {word}:".ljust(23) + "3",
+        "Folders created:       1",
+        "Groups no metadata:    1",
+        "Indexing phase:        0.00s",
+        "Metadata phase:        0.00s",
+        "Transfer phase:        0.00s",
+        "Result:                INCOMPLETE (3 file(s) not imported)",
     ]:
         assert line in summary, line
     # start_time is taken with the real clock (dataclass default), so under fixed_clock the
     # total is meaningless; only its format is checked.
-    assert re.search(r"Total time elapsed:   -?\d+\.\d\ds", summary)
+    assert re.search(r"Total time elapsed:    -?\d+\.\d\ds", summary)
 
 
 # ENV-4: platforms without os.chflags
@@ -144,3 +144,18 @@ def test_missing_chflags_is_tolerated(tmp_path, monkeypatch, copy_only):
 
     assert transfer_single_file(src, str(tmp_path / "out"), copy_only=copy_only) is TransferOutcome.TRANSFERRED
     assert (tmp_path / "out" / "A.NEF").read_text() == "x"
+
+
+# OUT-1: every summary value starts in the same column
+@needs_rsync
+@pytest.mark.parametrize("copy_only", [False, True])
+def test_summary_values_are_aligned(tmp_path, make_tree, fake_exif, capsys, copy_only):
+    card = make_tree(tmp_path / "card", ["A.NEF", "B.NEF"])
+    fake_exif({"B": None})
+
+    organize_raw_files(str(card), str(tmp_path / "out"), copy_only=copy_only)
+
+    lines = [l for l in _summary(capsys.readouterr().out).splitlines() if ":" in l]
+    assert len(lines) >= 14
+    columns = {len(l) - len(l.split(":", 1)[1].lstrip()) for l in lines}
+    assert columns == {23}, lines
