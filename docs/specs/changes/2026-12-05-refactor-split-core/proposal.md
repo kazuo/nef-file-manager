@@ -1,7 +1,7 @@
 # Refactor: split core.py by spec area
 
 - **Kind**: refactor (no behavior change)
-- **Status**: accepted (2026-12-05)
+- **Status**: done (2026-12-05)
 - **Affects**: `nef_file_manager/` layout; `system/overview.md` (Python API section); `testing.md` (principle 6); test patch targets only
 
 ## Why
@@ -46,3 +46,11 @@ Also:
 - Any behavior change, including the known `start_time` clock quirk in tests and open defect KD-14.
 - Renaming public functions or changing signatures.
 - Type-hint modernisation or formatting-only churn.
+
+## Result
+
+- `core.py` 533 -> 135 lines; `organize_raw_files` 139 -> 45 lines; seven new modules of 20-130 lines each.
+- Walking/grouping went to `discovery.index_groups` and a run's metadata read to `metadata.read_run_metadata` (both moved verbatim from `organize_raw_files`).
+- Tests: 37 lines in 8 files changed, all patch targets or the imports they need (checked with `git diff -w`).
+- Verified against main with real exiftool/rsync: same output for a varied card (first run and re-run), same exit codes, byte-identical tree; and 7 CLI edge cases give identical output and exit codes.
+- Found on the way: in `layout._capture_time` a local variable named `media` would have shadowed the new `media` module; caught by the KD-2 tests, renamed.
