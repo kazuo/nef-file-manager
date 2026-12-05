@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from nef_file_manager import core
+from nef_file_manager import core, metadata, transfer
 from nef_file_manager.core import organize_raw_files
 
 ROOT = Path(__file__).parents[1]
@@ -41,7 +41,7 @@ def test_one_failure_does_not_stop_or_undo_others(tmp_path, make_tree, tree_list
         if Path(s).name == "B.NEF":
             raise OSError("I/O error")
         return real_move(s, d)
-    monkeypatch.setattr(core.shutil, "move", flaky)
+    monkeypatch.setattr(transfer.shutil, "move", flaky)
 
     organize_raw_files(str(card), str(tmp_path / "out"))
 
@@ -87,7 +87,7 @@ def test_one_exiftool_process_per_run(tmp_path, make_tree, monkeypatch):
         paths = [p for p in input.splitlines() if p]
         out = [{"SourceFile": p, "CreateDate": "2023:07:15 10:00:00"} for p in paths]
         return SimpleNamespace(stdout=json.dumps(out), stderr="", returncode=0)
-    monkeypatch.setattr(core.subprocess, "run", run)
+    monkeypatch.setattr(metadata.subprocess, "run", run)
 
     result = organize_raw_files(str(card), str(tmp_path / "out"))
 

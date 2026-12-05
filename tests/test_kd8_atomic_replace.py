@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from nef_file_manager import core
+from nef_file_manager import core, transfer
 from nef_file_manager.core import TransferOutcome, transfer_single_file
 
 needs_rsync = pytest.mark.skipif(shutil.which("rsync") is None, reason="rsync not installed")
@@ -34,7 +34,7 @@ def _partial_then_fail(cmd, **kwargs):
 # XFER-11
 def test_copy_failure_keeps_existing_dest(setup, monkeypatch):
     src, dest = setup
-    monkeypatch.setattr(core.subprocess, "run", _partial_then_fail)
+    monkeypatch.setattr(transfer.subprocess, "run", _partial_then_fail)
 
     assert transfer_single_file(src, str(dest.parent), copy_only=True) is TransferOutcome.FAILED
 
@@ -50,7 +50,7 @@ def test_move_failure_keeps_existing_dest(setup, monkeypatch):
         Path(d).write_text("ne")
         raise OSError("disk full")
 
-    monkeypatch.setattr(core.shutil, "move", boom)
+    monkeypatch.setattr(transfer.shutil, "move", boom)
 
     assert transfer_single_file(src, str(dest.parent), copy_only=False) is TransferOutcome.FAILED
 
@@ -110,7 +110,7 @@ def test_move_then_rename_failure_keeps_only_copy_and_says_so(tmp_path, monkeypa
 
     def fail_replace(a, b):
         raise OSError("rename failed")
-    monkeypatch.setattr(core.os, "replace", fail_replace)
+    monkeypatch.setattr(transfer.os, "replace", fail_replace)
 
     assert transfer_single_file(src, str(dest_dir)) is TransferOutcome.FAILED
 
@@ -122,7 +122,7 @@ def test_move_then_rename_failure_keeps_only_copy_and_says_so(tmp_path, monkeypa
 def test_kept_only_copy_is_not_overwritten_by_next_transfer(tmp_path, monkeypatch):
     dest_dir = tmp_path / "out"
     dest_dir.mkdir()
-    monkeypatch.setattr(core.os, "replace", lambda a, b: (_ for _ in ()).throw(OSError("rename failed")))
+    monkeypatch.setattr(transfer.os, "replace", lambda a, b: (_ for _ in ()).throw(OSError("rename failed")))
     for n, content in [("card1", "photo-1"), ("card2", "photo-2")]:
         src = tmp_path / n / "A.NEF"
         src.parent.mkdir()
@@ -147,7 +147,7 @@ def test_stale_temp_with_same_size_and_mtime_is_not_promoted(setup):
 
 def test_cleanup_failure_does_not_raise(setup, monkeypatch):
     src, dest = setup
-    monkeypatch.setattr(core.subprocess, "run", _partial_then_fail)
-    monkeypatch.setattr(core.Path, "unlink", lambda self, *a, **k: (_ for _ in ()).throw(PermissionError("locked")))
+    monkeypatch.setattr(transfer.subprocess, "run", _partial_then_fail)
+    monkeypatch.setattr(transfer.Path, "unlink", lambda self, *a, **k: (_ for _ in ()).throw(PermissionError("locked")))
 
     assert transfer_single_file(src, str(dest.parent), copy_only=True) is TransferOutcome.FAILED

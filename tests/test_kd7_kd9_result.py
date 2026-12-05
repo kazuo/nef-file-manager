@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from nef_file_manager import __main__ as cli
+from nef_file_manager import __main__ as cli, transfer
 from nef_file_manager import core
 from nef_file_manager.core import TransferOutcome, organize_raw_files, transfer_single_file
 
@@ -27,7 +27,7 @@ def test_transfer_outcomes(tmp_path, monkeypatch):
 
     def boom(*a, **k):
         raise OSError("disk full")
-    monkeypatch.setattr(core.shutil, "move", boom)
+    monkeypatch.setattr(transfer.shutil, "move", boom)
     (dest / "A.NEF").unlink()
     assert transfer_single_file(src, str(dest)) is TransferOutcome.FAILED
 
@@ -76,7 +76,7 @@ def test_failed_transfer_makes_run_incomplete(tmp_path, make_tree, fake_exif, mo
         if str(s).endswith("B.NEF"):
             raise OSError("I/O error")
         return real_move(s, d)
-    monkeypatch.setattr(core.shutil, "move", flaky)
+    monkeypatch.setattr(transfer.shutil, "move", flaky)
 
     result = organize_raw_files(str(card), str(tmp_path / "out"))
 
@@ -199,7 +199,7 @@ def test_transfer_that_raises_counts_as_failed(tmp_path, make_tree, fake_exif, m
         if path.suffix == ".JPG":
             raise RuntimeError("boom")
         return real(path, *a, **k)
-    monkeypatch.setattr(core, "transfer_single_file", flaky)
+    monkeypatch.setattr(transfer, "transfer_single_file", flaky)
 
     result = organize_raw_files(str(card), str(tmp_path / "out"))
 

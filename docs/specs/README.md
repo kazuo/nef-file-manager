@@ -78,3 +78,4 @@ Rule of thumb: if a statement describes behavior a user or caller could observe,
 | [2026-12-04-kd-11-12-13-review-findings](changes/2026-12-04-kd-11-12-13-review-findings/proposal.md) | bug fix (KD-11 to KD-13), from review | done |
 | [2026-12-05-baseline-test-suite](changes/2026-12-05-baseline-test-suite/proposal.md) | tests | done |
 | [2026-12-05-summary-alignment](changes/2026-12-05-summary-alignment/proposal.md) | change (output format) | done |
+| [2026-12-05-refactor-split-core](changes/2026-12-05-refactor-split-core/proposal.md) | refactor | done |

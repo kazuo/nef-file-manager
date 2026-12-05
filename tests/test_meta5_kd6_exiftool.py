@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from nef_file_manager import core
+from nef_file_manager import core, metadata
 from nef_file_manager.core import get_batch_exif
 
 def needs_exiftool(test):
@@ -33,7 +33,7 @@ def _fake_run(stdout, returncode=0, stderr=""):
 # META-1 / KD-6: paths go through stdin, not argv
 def test_paths_are_passed_on_stdin(monkeypatch):
     run, calls = _fake_run(json.dumps([{"SourceFile": "/a b/x.NEF", "CreateDate": "2023:07:15 10:00:00"}]))
-    monkeypatch.setattr(core.subprocess, "run", run)
+    monkeypatch.setattr(metadata.subprocess, "run", run)
 
     result = get_batch_exif(["/a b/x.NEF", "/c/y.JPG"])
 
@@ -48,7 +48,7 @@ def test_paths_are_passed_on_stdin(monkeypatch):
 def test_partial_failure_keeps_good_results(monkeypatch, capsys):
     stdout = json.dumps([{"SourceFile": "/x.NEF", "CreateDate": "2023:07:15 10:00:00"}, {"SourceFile": "/._y.NEF"}])
     run, _ = _fake_run(stdout, returncode=1, stderr="Error: File format error - /._y.NEF\n    1 files could not be read\n")
-    monkeypatch.setattr(core.subprocess, "run", run)
+    monkeypatch.setattr(metadata.subprocess, "run", run)
 
     result = get_batch_exif(["/x.NEF", "/._y.NEF", "/gone.NEF"])
 
@@ -61,7 +61,7 @@ def test_partial_failure_keeps_good_results(monkeypatch, capsys):
 @pytest.mark.parametrize("stdout", ["", "not json"])
 def test_no_usable_output_is_total_failure(monkeypatch, capsys, stdout):
     run, _ = _fake_run(stdout, returncode=1, stderr="Error: something\n")
-    monkeypatch.setattr(core.subprocess, "run", run)
+    monkeypatch.setattr(metadata.subprocess, "run", run)
 
     assert get_batch_exif(["/x.NEF"]) == {}
     assert "Error during batch metadata extraction" in capsys.readouterr().out
@@ -70,7 +70,7 @@ def test_no_usable_output_is_total_failure(monkeypatch, capsys, stdout):
 def test_exiftool_missing(monkeypatch, capsys):
     def run(*a, **k):
         raise FileNotFoundError("exiftool")
-    monkeypatch.setattr(core.subprocess, "run", run)
+    monkeypatch.setattr(metadata.subprocess, "run", run)
 
     assert get_batch_exif(["/x.NEF"]) == {}
     assert "Error during batch metadata extraction" in capsys.readouterr().out
@@ -78,7 +78,7 @@ def test_exiftool_missing(monkeypatch, capsys):
 
 def test_path_with_newline_is_not_sent(monkeypatch, capsys):
     run, calls = _fake_run("[]")
-    monkeypatch.setattr(core.subprocess, "run", run)
+    monkeypatch.setattr(metadata.subprocess, "run", run)
 
     get_batch_exif(["/ok.NEF", "/bad\nname.NEF"])
 

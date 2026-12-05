@@ -34,6 +34,24 @@ Pipeline (`organize_raw_files`), in order: [discovery and grouping](discovery.md
 | `get_mount_point(path: str) -> str \| None` | Walks up from the resolved path to the nearest mount point. |
 | `eject_volume(path: str) -> None` | Ejects the volume if it is under `/Volumes/`. |
 
+Code layout (one module per spec area; every function above is importable from `nef_file_manager.core`, which re-exports them):
+
+| Module | Contents |
+|---|---|
+| `core.py` | `organize_raw_files` and its phases (`_select_primaries`, `_place_group`); re-exports |
+| `discovery.py` | `overlap_error`, `index_groups` (walk + grouping) |
+| `media.py` | `PRIMARY_EXTENSIONS`, `MTIME_DATED_EXTENSIONS`, `pick_primary` |
+| `metadata.py` | `get_batch_exif`, `get_image_datetime`, `file_modify_date`, `read_run_metadata` |
+| `layout.py` | `create_folder`, `free_group_stem` (+ capture-time cache) |
+| `transfer.py` | `TransferOutcome`, `transfer_single_file` |
+| `result.py` | `OrganizeResult`, summary printing |
+| `volume.py` | `get_mount_point`, `eject_volume` |
+| `__main__.py` | CLI: `main()` plus argument helpers |
+
+The names in `core` are re-exported copies: to change behavior in a test, patch the function in its home module (for example `metadata.get_batch_exif`), not `core.<name>`. The CLI is the exception: `__main__` imports `organize_raw_files`, `eject_volume` and `overlap_error` by name, and tests patch `organize_raw_files` and `eject_volume` there.
+
+Tests that replace a function patch it in its home module (e.g. `metadata.get_batch_exif`), since cross-module calls go through the module.
+
 `__init__.py` exports the first five only (`__all__`); `get_mount_point` and `eject_volume` are importable from `core`. Package `__version__` comes from `pyproject.toml`: the adjacent one if its project name is `nef-file-manager`, else installed metadata, else `0+unknown`; currently `0.1.0`. (fixed KD-4)
 
 ## Non-functional
