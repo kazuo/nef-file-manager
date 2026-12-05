@@ -21,7 +21,7 @@ Register markers in `pyproject.toml` (`[tool.pytest.ini_options] markers = [...]
 3. **Output assertions use `capsys`**, not patching `print`.
 4. **No test may touch the real home directory, `/Volumes`, or run a real `diskutil`.** Patch `Path.home` for default-folder tests; patch `subprocess.run` for eject.
 5. **Characterization tests for defects assert today's behavior** and carry the marker. When a defect is fixed, the test is rewritten to assert the desired behavior (see `README.md`, change workflow).
-6. **Behavior-preserving refactors must not require editing tests** except those for `KD` items or marked `[OPEN]`.
+6. **Behavior-preserving refactors must not require editing tests** except those for `KD` items or marked `[OPEN]`, and except **patch targets**: a refactor that moves code may change which module a `monkeypatch`/`patch` points at, and nothing else (no assertion, expected value or fixture logic). Check with `git diff -w main -- tests`.
 
 ## Shared fixtures (`tests/conftest.py`)
 
