@@ -1,5 +1,5 @@
 """KD-4: one source of truth for the version (pyproject.toml).
-Spec: docs/specs/changes/2026-12-04-kd-4-version/delta.md
+Spec: docs/specs/system/overview.md (package version)
 """
 import tomllib
 from pathlib import Path

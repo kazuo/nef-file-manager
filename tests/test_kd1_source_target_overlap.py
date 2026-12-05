@@ -1,5 +1,5 @@
 """KD-1: source and target overlap must never destroy files.
-Spec: docs/specs/changes/2026-12-04-kd-1-source-inside-target/delta.md
+Spec: docs/specs/system/discovery.md (DISC-4, DISC-5), cli.md (CLI-13), transfer.md (XFER-10)
 """
 import sys
 

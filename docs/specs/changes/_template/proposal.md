@@ -1,7 +1,7 @@
 # <Title>
 
 - **Kind**: feature | bug fix (KD-n) | change
-- **Status**: draft | accepted | in-progress | done (YYYY-MM-DD)
+- **Status**: draft | accepted | in-progress (the folder is deleted when the change merges)
 - **Affects**: `system/<area>.md` (list every file the delta touches)
 
 ## Why

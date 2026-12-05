@@ -1,5 +1,5 @@
 """KD-7: the run reports success/failure (result, exit code, eject). KD-9: dateless groups are reported.
-Spec: docs/specs/changes/2026-12-04-kd-7-9-result-and-reporting/delta.md
+Spec: docs/specs/system/cli.md (CLI-10, CLI-11), transfer.md (OUT-4, XFER-2)
 """
 import shutil
 import sys

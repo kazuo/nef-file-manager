@@ -1,5 +1,5 @@
 """KD-3: positional folders fill whichever roles the -s/-t flags left open.
-Spec: docs/specs/changes/2026-12-04-kd-3-positional-args/delta.md
+Spec: docs/specs/system/cli.md (CLI-2, CLI-12, CLI-14)
 """
 import sys
 from types import SimpleNamespace

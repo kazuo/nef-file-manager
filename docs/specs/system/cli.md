@@ -10,6 +10,7 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 
 - CLI-1 `source` and `target` are optional positionals. `-s/--source` and `-t/--target` are alternatives. [BASELINE]
 - CLI-2 Flags fill their own role; positional folders then fill the remaining roles in order (source, then target). An empty flag (`-s ""`) counts as not given; an empty positional keeps its place and means "use the default" (so `nef "$SRC" "$TGT"` with `SRC` unset never shifts `TGT` into the source role). Examples: `-s A B` and `-t B A` -> source A, target B. [BASELINE] (fixed KD-3)
+  - Why: filling gaps instead of rejecting a mix of flags and positionals makes `-s /Volumes/NIKON ~/RAW` do what it reads as. Leftover folders exit 2, argparse's usage-error code.
 - CLI-3 If no source is given, source MUST default to `~/Pictures/Nikon Transfer 2` and print `Using default source folder: <path>`. If no target is given, target MUST default to `~/Pictures/RAW` and print `Using default target folder: <path>`. [BASELINE]
 - CLI-4 `~` in supplied paths MUST be expanded. Leading/trailing whitespace in supplied paths MUST NOT be stripped. [BASELINE]
 - CLI-5 If a **supplied** source does not exist (never the default, KD-12), and the supplied source string does not end with a space, the CLI MUST retry with one trailing space appended (Nikon volume names such as `/Volumes/NIKON `). If that exists it is used. [BASELINE]
@@ -18,6 +19,7 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 - CLI-8 Source and target MUST be resolved (`Path.resolve()`, symlinks followed) before use, and printed as `Source: <abs>` and `Target: <abs>`. [BASELINE]
 - CLI-9 `-c/--copy` selects copy mode; otherwise move mode. [BASELINE]
 - CLI-10 `-e/--eject` MUST call eject on the resolved source after organizing finishes, in both move and copy mode, **only if the run is complete** (OUT-4). Otherwise it MUST print `Not ejecting: <n> file(s) were not imported.` and not eject. [BASELINE] (fixed KD-7)
+  - Why: one rule in both move and copy mode: ejecting deletes nothing, but it signals "done", and that is when people format the card.
 - CLI-11 Exit status MUST be 1 if the run is incomplete (OUT-4), and 0 otherwise. CLI-6 and CLI-13 also exit 1. [BASELINE] (fixed KD-7)
 - CLI-13 After resolution (CLI-8), if the source equals the target or is inside it, the CLI MUST print `Error: Source folder '<src>' is inside target folder '<tgt>'.` and exit with status 1 without calling `organize_raw_files` or eject. [BASELINE] (fixed KD-1)
 - CLI-12 Mixing `-s` with a single positional: the positional fills the `target` role (CLI-2). [BASELINE] (fixed KD-3)

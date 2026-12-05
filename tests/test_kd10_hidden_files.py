@@ -1,5 +1,5 @@
 """KD-10: hidden files and folders (AppleDouble ._*, .Trashes, .Spotlight-V100, ...) are never touched.
-Spec: docs/specs/changes/2026-12-04-kd-10-hidden-files/delta.md
+Spec: docs/specs/system/discovery.md (DISC-6)
 """
 import shutil
 
