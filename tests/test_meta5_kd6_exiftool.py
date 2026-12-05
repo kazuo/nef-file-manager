@@ -126,3 +126,26 @@ def test_every_file_failing_is_reported_per_file(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "exiftool: Error: File not found" in out
     assert "Error during batch metadata extraction" not in out
+
+
+# Re-review follow-ups
+@needs_exiftool
+def test_missing_file_with_dash_in_name_is_per_file(tmp_path, capsys):
+    assert get_batch_exif([str(tmp_path / "no - such.NEF")]) == {}
+    out = capsys.readouterr().out
+    assert "exiftool: Error: File not found" in out
+    assert "Error during batch metadata extraction" not in out
+
+
+@needs_exiftool
+def test_relative_path_through_symlink_and_duplicates(tmp_path, monkeypatch):
+    (tmp_path / "d" / "sub").mkdir(parents=True)
+    img = tmp_path / "d" / "A.JPG"
+    img.write_bytes(TINY_JPEG)
+    subprocess.run(["exiftool", "-q", "-overwrite_original", "-CreateDate=2023:07:15 10:00:00", str(img)], check=True)
+    (tmp_path / "link").symlink_to(tmp_path / "d" / "sub")
+    monkeypatch.chdir(tmp_path)
+
+    result = get_batch_exif(["link/../A.JPG", "d/A.JPG", "d/sub/../A.JPG"])
+
+    assert set(result) == {"link/../A.JPG", "d/A.JPG", "d/sub/../A.JPG"}
