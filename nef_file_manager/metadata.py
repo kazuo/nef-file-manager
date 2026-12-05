@@ -4,9 +4,9 @@ import os
 import subprocess
 from datetime import datetime
 from pathlib import Path
+from typing import Dict, List, Optional
 
 from . import media
-from typing import Dict, List, Optional
 
 
 def file_modify_date(path: Path) -> dict:

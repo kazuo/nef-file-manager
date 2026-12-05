@@ -32,7 +32,7 @@ Also:
 1. **No behavior change.** Every requirement in `system/` stays as written. Console output (text and order), return values, exit codes, files on disk are identical.
 2. **Public API unchanged.** Every name importable from `nef_file_manager` and `nef_file_manager.core` today stays importable from there (`core` re-exports).
 3. **Tests: patch-target edits only** (owner decision, 2026-12-05). A test may change which module a `monkeypatch`/`patch` points at (for example `core.get_batch_exif` -> `metadata.get_batch_exif`), nothing else: no assertion, expected value, fixture logic or test removal. Checked mechanically: `git diff -w main -- tests` contains only patch-target lines.
-4. Cross-module calls go through the module (`metadata.get_batch_exif(...)`, not `from .metadata import get_batch_exif`), so a test patching a function in its home module affects every caller.
+4. Cross-module calls go through the module (`metadata.get_batch_exif(...)`, not `from .metadata import get_batch_exif`), so a test patching a function in its home module affects every caller. Exception: `__main__` keeps `from .core import ...`, because those names are the CLI's patch points (tests patch `cli.organize_raw_files` and `cli.eject_volume`).
 
 ## Done when
 
