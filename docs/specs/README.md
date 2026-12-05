@@ -66,3 +66,4 @@ Rule of thumb: if a statement describes behavior a user or caller could observe,
 | Folder | Kind | Status |
 |---|---|---|
 | [2026-11-29-baseline](changes/2026-11-29-baseline/proposal.md) | baseline | done |
+| [2026-12-04-kd-1-source-inside-target](changes/2026-12-04-kd-1-source-inside-target/proposal.md) | bug fix (KD-1) | done |

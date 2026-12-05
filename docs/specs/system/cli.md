@@ -19,6 +19,7 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 - CLI-9 `-c/--copy` selects copy mode; otherwise move mode. [BASELINE]
 - CLI-10 `-e/--eject` MUST call eject on the resolved source after organizing finishes, in both move and copy mode, regardless of how many files transferred. [BASELINE] (see KD-7)
 - CLI-11 Exit status is 0 on completion even if some files failed or were skipped; only CLI-6 exits non-zero. [BASELINE] (see KD-7)
+- CLI-13 After resolution (CLI-8), if the source equals the target or is inside it, the CLI MUST print `Error: Source folder '<src>' is inside target folder '<tgt>'.` and exit with status 1 without calling `organize_raw_files` or eject. [BASELINE] (fixed KD-1)
 - CLI-12 Mixing `-s` with a single positional: the positional fills the `source` slot, not `target`. See KD-3. [DEFECT]
 
 ## Tests (`tests/test_cli.py`)
@@ -28,8 +29,8 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 | CLI-1 | positional `src tgt` and flags `-s src -t tgt` and `--source/--target` all reach `organize_raw_files` with the same resolved paths | N |
 | CLI-2 | flag + positional for same role: flag wins | N |
 | CLI-3 | no args: defaults used (patch `Path.home` to `tmp_path`; pre-create default source); both "Using default ..." messages printed | N |
-| CLI-4 | `~/x` expanded; path with leading/trailing spaces is not stripped (real dir with trailing space in name) | N (existing `test_main_source_without_strip` is mock-only) |
-| CLI-5 | real dir `tmp_path/"NIKON "`, user passes `.../NIKON` -> source resolves to the spaced dir | N (existing `test_main_source_with_trailing_space_fallback` mocks `Path`; replace) |
+| CLI-4 | `~/x` expanded; path with leading/trailing spaces is not stripped (real dir with trailing space in name) | E partial (`test_main_source_without_strip`, real dir); `~` expansion N |
+| CLI-5 | real dir `tmp_path/"NIKON "`, user passes `.../NIKON` -> source resolves to the spaced dir | E (`test_main_source_with_trailing_space_fallback`, real dir) |
 | CLI-6 | nonexistent source -> `SystemExit(1)`, message uses `repr`, target dir NOT created, `organize_raw_files` not called | E partial (`test_main_source_not_found_with_repr` patches `sys.exit`, so execution continues; replace with `pytest.raises(SystemExit)`) |
 | CLI-7 | missing target is created with parents; message printed | N |
 | CLI-8 | symlinked source/target are resolved; `Source:`/`Target:` lines printed | N |
@@ -37,4 +38,5 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 | CLI-10 | `-e` calls `eject_volume(resolved_source)` after `organize_raw_files` (assert call order); absent -> not called; works with and without `--copy`; called even if organize processed nothing | N |
 | CLI-11 | exit status 0 when `organize_raw_files` reports failures (documents KD-7) | N, KD-7 |
 | CLI-12 | `-s SRC TGT` -> target is the default, not `TGT` (documents KD-3) | N, KD-3 |
+| CLI-13 | source inside target -> `SystemExit(1)`, error message; target inside source -> organize called | E (`tests/test_kd1_source_target_overlap.py`) |
 | CLI-help | `--help` exits 0 and lists all options | N |

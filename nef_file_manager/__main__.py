@@ -2,7 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .core import organize_raw_files, eject_volume
+from .core import organize_raw_files, eject_volume, overlap_error
 
 def main():
     parser = argparse.ArgumentParser(
@@ -98,7 +98,12 @@ Examples:
     
     print(f"Source: {final_source}")
     print(f"Target: {final_target}")
-    
+
+    error = overlap_error(final_source, final_target)
+    if error:
+        print(error)
+        sys.exit(1)
+
     organize_raw_files(final_source, final_target, copy_only=args.copy)
 
     # Automatically eject if flag is set

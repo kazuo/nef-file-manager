@@ -17,44 +17,31 @@ def test_main_source_not_found_with_repr():
         assert any_call_with_error
         mock_exit.assert_called_with(1)
 
-def test_main_source_with_trailing_space_fallback():
-    """Test that the logic successfully falls back to a path with a trailing space."""
-    source_path = "/Volumes/NIKON"
-    source_with_space = "/Volumes/NIKON "
-    
-    with patch("sys.argv", ["nef_file_manager", source_path, "/tmp/target"]), \
-         patch("pathlib.Path.exists") as mock_exists, \
-         patch("pathlib.Path.mkdir"), \
-         patch("nef_file_manager.__main__.organize_raw_files") as mock_organize, \
-         patch("pathlib.Path.resolve") as mock_resolve:
-        
-        # First call for source_path (/Volumes/NIKON) -> False
-        # Second call for alt_path (/Volumes/NIKON ) -> True
-        # Third call for target_path -> True
-        mock_exists.side_effect = [False, True, True]
-        
-        mock_resolve.side_effect = lambda: MagicMock(__str__=lambda self: source_with_space)
-        
-        main()
-        
-        mock_organize.assert_called_once()
-        args, _ = mock_organize.call_args
-        assert " " in str(args[0])
+def _run_main(monkeypatch, *argv):
+    calls = []
+    monkeypatch.setattr("nef_file_manager.__main__.organize_raw_files", lambda *a, **k: calls.append(a))
+    monkeypatch.setattr(sys, "argv", ["nef_file_manager", *argv])
+    main()
+    return calls
 
-def test_main_source_without_strip():
-    """Test that leading/trailing spaces in source are preserved (no longer stripped)."""
-    source_path = "  /path/with/spaces  "
-    
-    with patch("sys.argv", ["nef_file_manager", source_path]), \
-         patch("pathlib.Path.exists", return_value=True), \
-         patch("pathlib.Path.mkdir"), \
-         patch("nef_file_manager.__main__.organize_raw_files") as mock_organize, \
-         patch("pathlib.Path.resolve") as mock_resolve:
-        
-        mock_resolve.side_effect = lambda: MagicMock(__str__=lambda self: source_path)
-        
-        main()
-        
-        mock_organize.assert_called_once()
-        args, _ = mock_organize.call_args
-        assert args[0] == source_path
+
+def test_main_source_with_trailing_space_fallback(tmp_path, monkeypatch):
+    """CLI-5: /Volumes/NIKON falls back to a real folder named 'NIKON ' (trailing space)."""
+    (tmp_path / "NIKON ").mkdir()
+
+    calls = _run_main(monkeypatch, str(tmp_path / "NIKON"), str(tmp_path / "target"))
+
+    assert len(calls) == 1
+    assert calls[0][0] == str((tmp_path / "NIKON ").resolve())
+
+
+def test_main_source_without_strip(tmp_path, monkeypatch):
+    """CLI-4: leading/trailing spaces in the source path are preserved."""
+    spaced = tmp_path / "  spaced  "
+    spaced.mkdir()
+
+    calls = _run_main(monkeypatch, str(spaced), str(tmp_path / "target"))
+
+    assert len(calls) == 1
+    assert calls[0][0] == str(spaced.resolve())
+    assert calls[0][0].endswith("  spaced  ")

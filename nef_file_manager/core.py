@@ -38,18 +38,35 @@ class Stats:
         print("="*40)
 
 
+def overlap_error(from_folder: str, to_folder: str) -> Optional[str]:
+    """Return an error message if the source is the target or lies inside it."""
+    src, tgt = Path(from_folder).resolve(), Path(to_folder).resolve()
+    if src.is_relative_to(tgt):
+        return f"Error: Source folder '{src}' is inside target folder '{tgt}'."
+    return None
+
+
 def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False):
+    error = overlap_error(from_folder, to_folder)
+    if error:
+        print(error)
+        return
+
     stats = Stats()
     print(f"Indexing files in {from_folder} (Copy only: {copy_only})")
     
     # Step 1: Index files and group them by (directory, stem)
     t0 = time.time()
     file_groups: Dict[Tuple[Path, str], List[Path]] = {}
-    
+    target_resolved = Path(to_folder).resolve()
+
     for root, dirs, files in os.walk(from_folder):
         # Skip rejected folders
         if "_Rejected" in root.split(os.sep):
             continue
+
+        # Never re-index the target when it lives inside the source
+        dirs[:] = [d for d in dirs if (Path(root) / d).resolve() != target_resolved]
             
         root_path = Path(root)
         for file in files:
@@ -164,6 +181,10 @@ def transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool 
     dest_path = Path(to_image_folder) / file_path.name
     
     try:
+        if dest_path.exists() and os.path.samefile(file_path, dest_path):
+            print(f"Skipping {file_path.name}: already at destination")
+            return False
+
         if dest_path.exists():
             try:
                 os.chflags(dest_path, 0)
