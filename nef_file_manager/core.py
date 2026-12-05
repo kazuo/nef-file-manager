@@ -163,7 +163,10 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
     for p in primary_files_map:
         if Path(p).suffix.lower() in MTIME_DATED_EXTENSIONS:
             print(f"Using file modified time for {Path(p).name}")
-            metadata_lookup[p] = file_modify_date(Path(p))
+            try:
+                metadata_lookup[p] = file_modify_date(Path(p))
+            except OSError as e:
+                print(f"Could not read modified time of {p}: {e}")
     stats.metadata_time = time.time() - t0
 
     # Step 4: Transfer groups
@@ -176,37 +179,48 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
             stats.files_not_imported += len(group)
             continue
             
-        exif_data = metadata_lookup[file_path_str]
-        to_image_folder, created = create_folder(exif_data, to_folder)
-        
-        if created:
-            stats.folders_created += 1
-            
-        if not to_image_folder:
-            print(f"No capture date for {file_path_str}, left in place")
-            stats.groups_no_date.append(Path(file_path_str))
-            stats.files_not_imported += len(group)
-        else:
-            dest_stem = free_group_stem(group, stem, Path(to_image_folder))
-            # free_group_stem guarantees existing destinations are identical, so if all
-            # exist the group was imported before and there is nothing to report.
-            already_imported = all(
-                (Path(to_image_folder) / (dest_stem + p.suffix)).exists() for p in group
-            )
-            if dest_stem != stem and not already_imported:
-                print(f"Name conflict in {to_image_folder}: {stem} -> {dest_stem}")
-                stats.groups_renamed += 1
-            # Transfer ALL files in this group (NEF, JPG, MOV, etc)
-            for file_to_move in group:
-                dest_name = dest_stem + file_to_move.suffix
-                outcome = transfer_single_file(file_to_move, to_image_folder, copy_only, dest_name=dest_name)
-                if outcome is TransferOutcome.TRANSFERRED:
-                    stats.files_transferred += 1
-                elif outcome is TransferOutcome.SKIPPED:
-                    stats.files_already_present += 1
-                else:
-                    stats.files_failed.append(file_to_move)
-                    stats.files_not_imported += 1
+        # Anything unexpected (unwritable target, file vanished) fails this group only;
+        # files not yet attempted count as not imported (OUT-4).
+        attempted: set = set()
+        try:
+            exif_data = metadata_lookup[file_path_str]
+            to_image_folder, created = create_folder(exif_data, to_folder)
+
+            if created:
+                stats.folders_created += 1
+
+            if not to_image_folder:
+                print(f"No capture date for {file_path_str}, left in place")
+                stats.groups_no_date.append(Path(file_path_str))
+                stats.files_not_imported += len(group)
+            else:
+                dest_stem = free_group_stem(group, stem, Path(to_image_folder))
+                # free_group_stem guarantees existing destinations are identical, so if all
+                # exist the group was imported before and there is nothing to report.
+                already_imported = all(
+                    (Path(to_image_folder) / (dest_stem + p.suffix)).exists() for p in group
+                )
+                if dest_stem != stem and not already_imported:
+                    print(f"Name conflict in {to_image_folder}: {stem} -> {dest_stem}")
+                    stats.groups_renamed += 1
+                # Transfer ALL files in this group (NEF, JPG, MOV, etc)
+                for file_to_move in group:
+                    dest_name = dest_stem + file_to_move.suffix
+                    attempted.add(file_to_move)
+                    outcome = transfer_single_file(file_to_move, to_image_folder, copy_only, dest_name=dest_name)
+                    if outcome is TransferOutcome.TRANSFERRED:
+                        stats.files_transferred += 1
+                    elif outcome is TransferOutcome.SKIPPED:
+                        stats.files_already_present += 1
+                    else:
+                        stats.files_failed.append(file_to_move)
+                        stats.files_not_imported += 1
+
+        except Exception as e:
+            print(f"Error processing {file_path_str}: {e}")
+            remaining = [f for f in group if f not in attempted]
+            stats.files_failed.extend(remaining)
+            stats.files_not_imported += len(remaining)
 
     stats.transfer_time = time.time() - t0
     stats.print_summary(copy_only)

@@ -125,8 +125,8 @@ def test_refused_run_is_not_complete(tmp_path, fake_exif):
 
 
 # CLI-10 / CLI-11
-def _run_cli(monkeypatch, tmp_path, result, *flags):
-    ejected = []
+def _run_cli(monkeypatch, tmp_path, result, *flags, ejected=None):
+    ejected = [] if ejected is None else ejected
     monkeypatch.setattr(cli, "organize_raw_files", lambda *a, **k: result)
     monkeypatch.setattr(cli, "eject_volume", lambda p: ejected.append(p))
     (tmp_path / "card").mkdir(exist_ok=True)
@@ -138,10 +138,12 @@ def _run_cli(monkeypatch, tmp_path, result, *flags):
 def test_cli_incomplete_exits_1_and_does_not_eject(tmp_path, monkeypatch, capsys):
     result = SimpleNamespace(complete=False, files_not_imported=3)
 
+    ejected = []
     with pytest.raises(SystemExit) as exc:
-        ejected = _run_cli(monkeypatch, tmp_path, result, "-e")
+        _run_cli(monkeypatch, tmp_path, result, "-e", ejected=ejected)
 
     assert exc.value.code == 1
+    assert ejected == []
     assert "Not ejecting: 3 file(s) were not imported." in capsys.readouterr().out
 
 
@@ -154,3 +156,34 @@ def test_cli_incomplete_without_eject_exits_1(tmp_path, monkeypatch):
 def test_cli_complete_ejects_and_exits_0(tmp_path, monkeypatch):
     ejected = _run_cli(monkeypatch, tmp_path, SimpleNamespace(complete=True, files_not_imported=0), "-e")
     assert ejected == [str((tmp_path / "card").resolve())]
+
+
+# Review follow-ups: errors inside the run are reported, never raised (OUT-4)
+def test_unwritable_target_is_reported_not_raised(tmp_path, make_tree, fake_exif, capsys):
+    card = make_tree(tmp_path / "card", ["A.NEF", "A.JPG", "B.NEF"])
+    out = tmp_path / "out"
+    out.mkdir()
+    out.chmod(0o555)
+    fake_exif()
+    try:
+        result = organize_raw_files(str(card), str(out))
+    finally:
+        out.chmod(0o755)
+
+    assert not result.complete
+    assert result.files_not_imported == 3
+    text = capsys.readouterr().out
+    assert "Error processing" in text
+    assert "Result:               INCOMPLETE (3 file(s) not imported)" in text
+
+
+def test_vanished_nev_is_reported_not_raised(tmp_path, make_tree, fake_exif, capsys):
+    card = make_tree(tmp_path / "card", ["A.NEF"])
+    (card / "B.NEV").symlink_to(card / "missing.NEV")   # dangling: stat fails
+    fake_exif()
+
+    result = organize_raw_files(str(card), str(tmp_path / "out"))
+
+    assert result.files_transferred == 1
+    assert result.groups_no_metadata == [card / "B.NEV"]
+    assert not result.complete

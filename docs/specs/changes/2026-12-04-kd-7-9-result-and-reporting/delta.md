@@ -14,6 +14,10 @@
 
 - `OUT-4` (in `system/transfer.md`): `organize_raw_files` MUST return an `OrganizeResult`. `complete` is true iff the run was not refused and `files_not_imported == 0`, where files not imported = failed files + all files of groups without metadata or date. Unsupported groups and already-present files do not count. The summary ends with `Result: complete` or `Result: INCOMPLETE (<n> file(s) not imported)`. Early returns (DISC-3, GRP-4) return a complete result; DISC-4 returns `refused=True`. [BASELINE]
 
+## Added after review (2026-12-04)
+
+- `OUT-5`: per-group errors are caught and counted, never raised, so the summary, `Result:` line, exit code and eject decision always happen. Previously an unwritable target produced a traceback (exit 1 and no eject by accident, but no summary and no result for API callers).
+
 ## Tests (`tests/test_kd7_kd9_result.py`)
 
 | Req | Test case | Status |

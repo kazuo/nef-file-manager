@@ -39,6 +39,6 @@ python -m nef_file_manager [source] [target] [-s SOURCE] [-t TARGET] [-c|--copy]
 | CLI-8 | symlinked source/target are resolved; `Source:`/`Target:` lines printed | N |
 | CLI-9 | `-c`/`--copy` -> `copy_only=True`; absent -> `False` | N |
 | CLI-10 | `-e` calls `eject_volume(resolved_source)` after `organize_raw_files` (assert call order); absent -> not called; works with and without `--copy`; called even if organize processed nothing | N |
-| CLI-10/11 | incomplete run -> exit 1, eject not called, `Not ejecting` message; incomplete without `-e` -> exit 1; complete -> eject called, no exit | E (`tests/test_kd7_kd9_result.py`) |
+| CLI-10/11 | incomplete run -> exit 1, eject not called (asserted), `Not ejecting` message; incomplete without `-e` -> exit 1; complete -> eject called, no exit | E (`tests/test_kd7_kd9_result.py`) |
 | CLI-13 | source inside target -> `SystemExit(1)`, error message, organize and eject not called; target inside source -> organize called | E (`tests/test_kd1_source_target_overlap.py`) |
 | CLI-help | `--help` exits 0 and lists all options | N |
