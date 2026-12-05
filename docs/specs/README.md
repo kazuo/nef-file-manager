@@ -6,7 +6,7 @@ How behavior is specified in this project, and where to find it.
 
 ```
 docs/specs/
-  README.md            this guide (rules + index)
+  README.md            this guide (rules + workflow)
   testing.md           test strategy, layers, fixtures, E2E scenarios, exit criteria
   known-defects.md     backlog of verified defects (KD-n) and open questions
   system/              CURRENT behavior, one file per area (requirements + their tests)
@@ -32,7 +32,7 @@ Two layers, on purpose:
 
 ## Change workflow
 
-1. **Start**: copy `changes/_template/` to `changes/YYYY-MM-DD-<slug>/` (date the work starts; slug is short kebab-case, e.g. `2026-12-05-kd-1-source-inside-target`). For a defect fix, put the `KD-n` in the slug and link the folder from `known-defects.md`.
+1. **Start**: copy `changes/_template/` to `changes/YYYY-MM-DD-<slug>/` (date the work starts; slug is short kebab-case, e.g. `2026-12-05-dry-run`, or `2026-12-05-kd-15-<what>` for a defect). For a defect fix, put the `KD-n` in the slug and link the folder from `known-defects.md`.
 2. **Specify**: fill `proposal.md` (status `draft`) and `delta.md`. Resolve open decisions with the owner; status becomes `accepted`.
 3. **Test first**: write the tests listed in `delta.md`. For defect fixes, the desired-behavior test fails (or is `xfail(strict=True)`) before the fix.
 4. **Implement**: status `in-progress`. Code until the delta's tests pass.
