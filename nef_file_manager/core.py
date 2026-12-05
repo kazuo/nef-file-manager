@@ -74,11 +74,18 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
         if "_Rejected" in root.split(os.sep):
             continue
 
-        # Never re-index the target when it lives inside the source
-        dirs[:] = [d for d in dirs if (Path(root) / d).resolve() != target_resolved]
-            
+        # Skip hidden folders (.Trashes, .Spotlight-V100, ...) and never re-index
+        # the target when it lives inside the source
+        dirs[:] = [
+            d for d in dirs
+            if not d.startswith(".") and (Path(root) / d).resolve() != target_resolved
+        ]
+
         root_path = Path(root)
         for file in files:
+            # Skip hidden files: AppleDouble ._*, .DS_Store, our own .partial temp files
+            if file.startswith("."):
+                continue
             fp = root_path / file
             # Group by stem to keep NEF, JPG, MOV together
             key = (fp.parent, fp.stem)
@@ -100,11 +107,9 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
         if candidate:
             primary_files_map[str(candidate)] = (parent, stem)
         else:
-            visible = [p for p in paths if not p.name.startswith(".")]
-            if visible:
-                stats.unsupported_groups += 1
-                for p in sorted(visible):
-                    print(f"Left in place (unsupported type): {p}")
+            stats.unsupported_groups += 1
+            for p in sorted(paths):
+                print(f"Left in place (unsupported type): {p}")
 
     if not primary_files_map:
         print("No RAW/Image files found in groups.")

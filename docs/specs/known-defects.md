@@ -17,7 +17,7 @@ Data-loss defects (KD-1, KD-2, KD-8) are fixed. Suggested next: KD-7, KD-3, then
 | KD-7 | No success signal: `organize_raw_files` returns `None`, exit code is 0 even when transfers failed, and `--eject` proceeds regardless. In move mode with failures the card could be ejected with files unprocessed. | Eject after partial failure. | Return a result object; eject only if all succeeded. | | open |
 | KD-8 | Dest is deleted **before** the copy/move starts. A failing rsync (disk full, I/O error) loses the pre-existing dest file as well. | Pre-existing file lost on failure. | Transfer to temp name, then atomic replace. | [changes/2026-12-04-kd-8-atomic-replace](changes/2026-12-04-kd-8-atomic-replace/proposal.md) | fixed 2026-12-04 |
 | KD-9 | Skipped groups for missing date (XFER-2) are not reported; user cannot tell why files remain. | Silent. | Print a warning per skipped group. | | open |
-| KD-10 | Hidden AppleDouble files (`._DSC_0001.NEF`, created on non-APFS cards) match GRP-2 and are treated as primaries; behavior untested. | Unknown. | Ignore dotfiles explicitly. | | open |
+| KD-10 | Hidden AppleDouble files (`._DSC_0001.NEF`, created on non-APFS cards) match GRP-2 and are treated as primaries; behavior untested. | Unknown. | Ignore dotfiles explicitly. | [changes/2026-12-04-kd-10-hidden-files](changes/2026-12-04-kd-10-hidden-files/proposal.md) | fixed 2026-12-04 |
 
 ## Characterization tests
 
@@ -32,7 +32,7 @@ Marked `@pytest.mark.known_defect("KD-n")`. They pin today's behavior and are re
 | KD-6 | not reproducible in unit tests; integration `slow` test with ~50k generated paths MAY be added later; until then argv size is only asserted via NFR-1 | gap |
 | KD-7 | `organize_raw_files` returns `None`; CLI exit 0 with failures; eject still called | N |
 | KD-8 | fixed; replaced by desired-behavior tests in `tests/test_kd8_atomic_replace.py` | done |
-| KD-10 | `._A.NEF` next to `A.NEF`: record current behavior with fake exiftool (ends up in the date folder, as it is a primary of its own group) | N |
+| KD-10 | fixed; replaced by desired-behavior tests in `tests/test_kd10_hidden_files.py` | done |
 
 ## Open questions for the owner
 
