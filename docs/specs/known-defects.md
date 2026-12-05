@@ -2,7 +2,7 @@
 
 Verified against the baseline code (commit `1f8a6df`). Each defect gets its own folder under `changes/` when work starts; link it in the **Change** column. When fixed, set **Status** to `fixed YYYY-MM-DD`. Rows are never deleted.
 
-Fixed: KD-1, KD-2, KD-3, KD-5, KD-7, KD-8, KD-9, KD-10. Suggested next: META-5 + KD-6, then KD-4.
+Fixed: KD-1, KD-2, KD-3, KD-5, KD-6, KD-7, KD-8, KD-9, KD-10 (and META-5). Remaining: KD-4.
 
 ## Defects
 
@@ -13,7 +13,7 @@ Fixed: KD-1, KD-2, KD-3, KD-5, KD-7, KD-8, KD-9, KD-10. Suggested next: META-5 +
 | KD-3 | `-s SRC TGT`: positional `TGT` lands in `source` slot, target silently falls back to default `~/Pictures/RAW`. Verified. | Files may go to an unintended folder. | Treat positionals as fill-the-gaps, or error on ambiguity. | [changes/2026-12-04-kd-3-positional-args](changes/2026-12-04-kd-3-positional-args/proposal.md) | fixed 2026-12-04 |
 | KD-4 | Version mismatch: `__version__ = "1.0.0"` vs `pyproject` `0.1.0`. | Inconsistent. | Single source of truth. | | open |
 | KD-5 | `RE_IMAGE_EXT` is defined but unused; extension handling is exact-case and a fixed list. `.Nef`, `.jpeg`, `.heic`, `.ARW`, `.dng` are never primary; their groups stay behind silently. | Silent skips (GRP-3). | Owner decision 2026-12-04: transfer every media file the Nikon Z6III, Z5IIC and Z8 write: `.NEF`, `.JPG`, `.HIF`, `.NEV` (N-RAW video), `.MOV`, `.MP4`, matched case-insensitively. Report groups left behind. NEV dated by file modified time (owner decision). | [changes/2026-12-04-kd-5-nikon-formats](changes/2026-12-04-kd-5-nikon-formats/proposal.md) | fixed 2026-12-04 |
-| KD-6 | All primary paths go on one `exiftool` command line. A very large card may exceed the OS argument limit (not reproduced). | Would surface as META-4 total failure. | Use `-@ argfile` or chunk. | | open |
+| KD-6 | All primary paths go on one `exiftool` command line. A very large card may exceed the OS argument limit (not reproduced). | Would surface as META-4 total failure. | Use `-@ argfile` or chunk. | [changes/2026-12-04-meta-5-kd-6-exiftool](changes/2026-12-04-meta-5-kd-6-exiftool/proposal.md) | fixed 2026-12-04 |
 | KD-7 | No success signal: `organize_raw_files` returns `None`, exit code is 0 even when transfers failed, and `--eject` proceeds regardless. In move mode with failures the card could be ejected with files unprocessed. | Eject after partial failure. | Return a result object; eject only if all succeeded. | [changes/2026-12-04-kd-7-9-result-and-reporting](changes/2026-12-04-kd-7-9-result-and-reporting/proposal.md) | fixed 2026-12-04 |
 | KD-8 | Dest is deleted **before** the copy/move starts. A failing rsync (disk full, I/O error) loses the pre-existing dest file as well. | Pre-existing file lost on failure. | Transfer to temp name, then atomic replace. | [changes/2026-12-04-kd-8-atomic-replace](changes/2026-12-04-kd-8-atomic-replace/proposal.md) | fixed 2026-12-04 |
 | KD-9 | Skipped groups for missing date (XFER-2) are not reported; user cannot tell why files remain. | Silent. | Print a warning per skipped group. | [changes/2026-12-04-kd-7-9-result-and-reporting](changes/2026-12-04-kd-7-9-result-and-reporting/proposal.md) | fixed 2026-12-04 |
@@ -29,7 +29,7 @@ Marked `@pytest.mark.known_defect("KD-n")`. They pin today's behavior and are re
 | KD-2 | fixed; replaced by desired-behavior tests in `tests/test_kd2_name_conflicts.py` | done |
 | KD-4 | `__version__` vs `pyproject` version: currently differ (marked `xfail(strict=True)` asserting equality) | N |
 | KD-5 | fixed; replaced by desired-behavior tests in `tests/test_kd5_nikon_formats.py` | done |
-| KD-6 | not reproducible in unit tests; integration `slow` test with ~50k generated paths MAY be added later; until then argv size is only asserted via NFR-1 | gap |
+| KD-6 | fixed; 6,000-path real-exiftool test in `tests/test_meta5_kd6_exiftool.py` | done |
 | KD-7, KD-9 | fixed; replaced by desired-behavior tests in `tests/test_kd7_kd9_result.py` | done |
 | KD-8 | fixed; replaced by desired-behavior tests in `tests/test_kd8_atomic_replace.py` | done |
 | KD-10 | fixed; replaced by desired-behavior tests in `tests/test_kd10_hidden_files.py` | done |
@@ -38,6 +38,6 @@ Marked `@pytest.mark.known_defect("KD-n")`. They pin today's behavior and are re
 
 1. ~~Is overwrite-on-collision (XFER-6) intentional?~~ Resolved 2026-12-04: identical files count as already imported; different files are renamed (KD-2).
 2. ~~Should unsupported groups be reported?~~ Resolved 2026-12-04: yes (KD-5). Missing-date groups are reported too (KD-9).
-3. Should `exiftool` warnings be tolerated per file (META-5)?
+3. ~~Should `exiftool` warnings be tolerated per file (META-5)?~~ Resolved 2026-12-04: yes.
 4. Is Linux support ever wanted (ENV-4, `diskutil`)?
 5. MOV/MP4 `CreateDate` is UTC per the QuickTime spec; photos use camera local time. If Nikon follows the spec, evening clips land in the next day's folder. Check against a real Z6III/Z8 clip (`exiftool -a -G1 -time:all clip.MOV`).

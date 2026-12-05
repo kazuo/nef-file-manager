@@ -49,7 +49,7 @@ These use the worked example in `system/overview.md` and are the main refactorin
 
 | Test | Action |
 |---|---|
-| `test_get_batch_exif_success` | Keep; extend (META-1 argv, dropped item) |
+| `test_get_batch_exif_success` | Keep; extend (dropped item). argv/stdin covered in `tests/test_meta5_kd6_exiftool.py` |
 | `test_get_image_datetime_valid/fallback/invalid` | Keep |
 | `test_create_folder` | Replace with real-fs version (patches `get_image_datetime`, `Path.exists`, `Path.mkdir`) |
 | `test_transfer_single_file_move` | **Done (KD-8)**. Real-fs version |

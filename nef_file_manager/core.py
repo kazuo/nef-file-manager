@@ -217,18 +217,38 @@ def file_modify_date(path: Path) -> dict:
 
 
 def get_batch_exif(file_paths: List[str]) -> Dict[str, dict]:
-    """Calls exiftool once for a list of files and returns a mapping of path to metadata."""
-    if not file_paths:
+    """Calls exiftool once for a list of files and returns a mapping of path to metadata.
+
+    Paths are passed on stdin (-@ -), so there is no command-line length limit.
+    exiftool exits non-zero when any single file fails but still reports the rest;
+    those results are kept and its per-file errors are printed. Only a missing
+    exiftool or unusable output is a total failure ({}).
+    """
+    sendable = []
+    for p in file_paths:
+        if "\n" in p:
+            print(f"Cannot read metadata for a path containing a newline: {p!r}")
+        else:
+            sendable.append(p)
+    if not sendable:
         return {}
 
     try:
         result = subprocess.run(
-            ['exiftool', '-j', '-CreateDate', '-DateTimeOriginal', '-ModifyDate'] + file_paths,
+            ['exiftool', '-j', '-CreateDate', '-DateTimeOriginal', '-ModifyDate', '-@', '-'],
+            input="".join(f"{p}\n" for p in sendable),
             capture_output=True,
-            text=True,
-            check=True
+            encoding="utf-8",
         )
-        batch_data = json.loads(result.stdout)
+        try:
+            batch_data = json.loads(result.stdout)
+        except json.JSONDecodeError:
+            detail = result.stderr.strip() or f"exit code {result.returncode}, no JSON output"
+            raise RuntimeError(detail)
+        if result.returncode != 0:
+            for line in result.stderr.splitlines():
+                if line.startswith(("Error", "Warning")):
+                    print(f"exiftool: {line}")
         return {item['SourceFile']: item for item in batch_data if 'SourceFile' in item}
     except Exception as e:
         print(f"Error during batch metadata extraction: {e}")

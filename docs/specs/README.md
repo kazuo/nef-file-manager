@@ -73,3 +73,4 @@ Rule of thumb: if a statement describes behavior a user or caller could observe,
 | [2026-12-04-kd-10-hidden-files](changes/2026-12-04-kd-10-hidden-files/proposal.md) | bug fix (KD-10) | done |
 | [2026-12-04-kd-7-9-result-and-reporting](changes/2026-12-04-kd-7-9-result-and-reporting/proposal.md) | bug fix (KD-7, KD-9) | done |
 | [2026-12-04-kd-3-positional-args](changes/2026-12-04-kd-3-positional-args/proposal.md) | bug fix (KD-3) | done |
+| [2026-12-04-meta-5-kd-6-exiftool](changes/2026-12-04-meta-5-kd-6-exiftool/proposal.md) | bug fix (KD-6) + META-5 | done |
