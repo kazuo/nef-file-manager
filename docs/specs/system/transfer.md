@@ -28,7 +28,7 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 
 ## Summary and statistics
 
-- OUT-1 After transfer, MUST print a block delimited by `====` lines titled `ORGANIZATION SUMMARY` containing: file groups processed (count of groups with a primary file, not groups successfully transferred), files copied/moved (count of successful per-file transfers), folders created (DEST-3 count), groups renamed (XFER-13 count), indexing/metadata/transfer phase durations (2 decimals), and total elapsed. [BASELINE]
+- OUT-1 After transfer, MUST print a block delimited by `====` lines titled `ORGANIZATION SUMMARY` containing: file groups processed (count of groups with a primary file, not groups successfully transferred), files copied/moved (count of successful per-file transfers), folders created (DEST-3 count), groups renamed (XFER-13 count), unsupported groups (GRP-3 count), indexing/metadata/transfer phase durations (2 decimals), and total elapsed. [BASELINE]
 - OUT-2 The verb is `copied` in copy mode, `moved` otherwise. [BASELINE]
 - OUT-3 No summary is printed on the early-return paths DISC-3 and GRP-4. [BASELINE]
 

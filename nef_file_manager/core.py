@@ -9,7 +9,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional, Dict, List, Tuple
 
-RE_IMAGE_EXT: str = r".*\.(nef|jpg|hif|mov)$"
+# Media files written by the Nikon Z6III, Z5IIC and Z8, in primary-file priority order
+# (the first present in a group is the one whose date is used). Matched case-insensitively.
+PRIMARY_EXTENSIONS: List[str] = ['.nef', '.jpg', '.jpeg', '.hif', '.heif', '.heic', '.mov', '.mp4', '.nev']
+# exiftool cannot read these; their date comes from the file's modified time instead.
+MTIME_DATED_EXTENSIONS = {'.nev'}
 
 class Stats:
     def __init__(self):
@@ -21,6 +25,7 @@ class Stats:
         self.folders_created = 0
         self.total_groups = 0
         self.groups_renamed = 0
+        self.unsupported_groups = 0
 
     def print_summary(self, copy_only: bool):
         total_time = time.time() - self.start_time
@@ -33,6 +38,7 @@ class Stats:
         print(f"Files {action.lower()}:         {self.files_transferred}")
         print(f"Folders created:      {self.folders_created}")
         print(f"Groups renamed:       {self.groups_renamed}")
+        print(f"Unsupported groups:   {self.unsupported_groups}")
         print("-"*40)
         print(f"Indexing phase:       {self.indexing_time:.2f}s")
         print(f"Metadata phase:       {self.metadata_time:.2f}s")
@@ -90,18 +96,15 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
     primary_files_map: Dict[str, Tuple[Path, str]] = {} # path_str -> (parent, stem)
     
     for (parent, stem), paths in file_groups.items():
-        # Find the best candidate for metadata
-        candidate = None
-        for ext in ['.NEF', '.nef', '.JPG', '.jpg', '.HIF', '.hif', '.MOV', '.mov']:
-            for p in paths:
-                if p.suffix == ext:
-                    candidate = p
-                    break
-            if candidate:
-                break
-        
+        candidate = pick_primary(paths)
         if candidate:
             primary_files_map[str(candidate)] = (parent, stem)
+        else:
+            visible = [p for p in paths if not p.name.startswith(".")]
+            if visible:
+                stats.unsupported_groups += 1
+                for p in sorted(visible):
+                    print(f"Left in place (unsupported type): {p}")
 
     if not primary_files_map:
         print("No RAW/Image files found in groups.")
@@ -112,7 +115,12 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
     # Step 3: Batch Metadata Extraction
     print(f"Extracting metadata for {len(primary_files_map)} file groups...")
     t0 = time.time()
-    metadata_lookup = get_batch_exif(list(primary_files_map.keys()))
+    exif_paths = [p for p in primary_files_map if Path(p).suffix.lower() not in MTIME_DATED_EXTENSIONS]
+    metadata_lookup = get_batch_exif(exif_paths)
+    for p in primary_files_map:
+        if Path(p).suffix.lower() in MTIME_DATED_EXTENSIONS:
+            print(f"Using file modified time for {Path(p).name}")
+            metadata_lookup[p] = file_modify_date(Path(p))
     stats.metadata_time = time.time() - t0
 
     # Step 4: Transfer groups
@@ -147,6 +155,21 @@ def organize_raw_files(from_folder: str, to_folder: str, copy_only: bool = False
     
     stats.transfer_time = time.time() - t0
     stats.print_summary(copy_only)
+
+
+def pick_primary(paths: List[Path]) -> Optional[Path]:
+    """The group member whose date is used: first by PRIMARY_EXTENSIONS order, case-insensitive."""
+    for ext in PRIMARY_EXTENSIONS:
+        for p in sorted(paths):
+            if p.suffix.lower() == ext:
+                return p
+    return None
+
+
+def file_modify_date(path: Path) -> dict:
+    """Metadata entry built from the file's modified time (camera local time on the card)."""
+    mtime = datetime.fromtimestamp(path.stat().st_mtime)
+    return {"SourceFile": str(path), "FileModifyDate": mtime.strftime('%Y:%m:%d %H:%M:%S')}
 
 
 def get_batch_exif(file_paths: List[str]) -> Dict[str, dict]:
@@ -266,7 +289,7 @@ def transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool 
 
 
 def get_image_datetime(image_exif: dict) -> Optional[datetime]:
-    for field in ['CreateDate', 'DateTimeOriginal', 'ModifyDate']:
+    for field in ['CreateDate', 'DateTimeOriginal', 'ModifyDate', 'FileModifyDate']:
         if field in image_exif:
             val = image_exif[field]
             date_str = val[0] if isinstance(val, list) else val

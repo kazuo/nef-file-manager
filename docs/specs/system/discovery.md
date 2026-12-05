@@ -15,8 +15,8 @@ First phases of `organize_raw_files`. It prints `Indexing files in <from> (Copy 
 ## Grouping
 
 - GRP-1 Files MUST be grouped by key `(parent directory, stem)`, where stem is the filename without its last suffix. Grouping is case-sensitive: `E.NEF` and `e.jpg` are different groups. Groups never span directories. [BASELINE]
-- GRP-2 Each group's **primary file** (the one whose EXIF is read) is chosen by exact-case suffix, in priority order: `.NEF`, `.nef`, `.JPG`, `.jpg`, `.HIF`, `.hif`, `.MOV`, `.mov`. First match wins. [BASELINE]
-- GRP-3 A group with no primary file (e.g. `D.txt`, `G.jpeg`, `C.Nef`, `.DS_Store`, or a lone `B.xmp`) MUST be left untouched and not reported individually. [BASELINE]
+- GRP-2 Each group's **primary file** (the one whose date is read) is chosen by **case-insensitive** suffix, in priority order: `.nef`, `.jpg`, `.jpeg`, `.hif`, `.heif`, `.heic`, `.mov`, `.mp4`, `.nev`. First match wins. This is every media type the Nikon Z6III, Z5IIC and Z8 write. [BASELINE] (fixed KD-5)
+- GRP-3 A group with no primary file (e.g. `D.txt`, `B.ARW`, `.DS_Store`, or a lone `B.xmp`) MUST be left untouched. Each non-hidden file in it MUST be reported as `Left in place (unsupported type): <path>`, and the group counted in `Unsupported groups` (OUT-1). Groups of only hidden files are not reported. [BASELINE] (fixed KD-5)
 - GRP-4 If no group has a primary file, MUST print `No RAW/Image files found in groups.` and return without a summary. [BASELINE]
 - GRP-5 Non-image members of a group with a primary (e.g. `B.xmp` next to `B.NEF`) MUST travel with the group. Note `B.NEF.xmp` has stem `B.NEF` and therefore forms its own group (GRP-3). [BASELINE]
 
@@ -30,7 +30,8 @@ First phases of `organize_raw_files`. It prints `Indexing files in <from> (Copy 
 | DISC-4 | source inside target (move and copy) and source == target: files untouched, error printed, no summary, `get_batch_exif` not called | E (`tests/test_kd1_source_target_overlap.py`) |
 | DISC-5 | source contains target with an organized file: it is not re-indexed or touched; new files organized | E (`tests/test_kd1_source_target_overlap.py`) |
 | GRP-1 | `A.NEF`+`A.JPG` same group (one metadata lookup, both move); same stem in two directories = two groups; `E.NEF` and `e.jpg` = two groups | N |
-| GRP-2 | priority: for each pair (NEF over JPG, JPG over HIF, HIF over MOV, NEF over MOV) assert `get_batch_exif` receives the higher-priority file (spy on the fake); `.nef` lowercase works | N |
-| GRP-3 | `D.txt`, `G.jpeg`, `C.Nef`, `.DS_Store`, lone `B.xmp` left in place, no output about them | N |
+| GRP-2 | every supported extension in mixed case is transferred; priority nef > mp4, jpeg > heic, mov > mp4, mp4 > nev | E (`tests/test_kd5_nikon_formats.py`) |
+| GRP-2 | remaining pairs (NEF over JPG, JPG over HIF, HIF over MOV) | N |
+| GRP-3 | `notes.txt`, `B.ARW` left in place, reported and counted; `.DS_Store` not reported | E (`tests/test_kd5_nikon_formats.py`) |
 | GRP-4 | only non-primary files -> prints `No RAW/Image files found in groups.`, no summary, `get_batch_exif` not called | N |
 | GRP-5 | `B.xmp` with `B.NEF` travels; `B.NEF.xmp` does not | N |

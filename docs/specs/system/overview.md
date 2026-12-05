@@ -4,7 +4,7 @@ Baseline at commit `1f8a6df`. Conventions: `../README.md`.
 
 ## Purpose and scope
 
-A macOS command-line tool that takes a folder of camera files (Nikon NEF raws plus JPG, HIF, MOV companions), reads each shot's capture date from EXIF via `exiftool`, and places the files into `<target>/<YYYY>/<YYYY-MM-DD>/`. It either moves files or copies them (via `rsync`), and can optionally eject the source volume afterward.
+A macOS command-line tool that takes a folder of camera files (everything a Nikon Z6III, Z5IIC or Z8 writes: NEF, JPG, HIF, MOV, MP4, NEV, plus same-named companions such as WAV voice memos), reads each shot's capture date from EXIF via `exiftool`, and places the files into `<target>/<YYYY>/<YYYY-MM-DD>/`. It either moves files or copies them (via `rsync`), and can optionally eject the source volume afterward.
 
 In scope: CLI, folder scanning, grouping, date extraction, destination layout, transfer, eject, console output.
 Out of scope: GUI, renaming files, deduplication, content verification (checksums), non-macOS platforms, EXIF writing.
@@ -29,6 +29,8 @@ Pipeline (`organize_raw_files`), in order: [discovery and grouping](discovery.md
 | `create_folder(exif: dict, base_folder: str) -> tuple[str \| None, bool]` | Creates `<base>/<YYYY>/<YYYY-MM-DD>`; returns `(path, created_date_folder)` or `(None, False)` if no date. |
 | `transfer_single_file(file_path: Path, to_image_folder: str, copy_only: bool = False, dest_name: str \| None = None) -> bool` | Moves/copies one file, stored as `dest_name` (default: same name); True on success, never raises. |
 | `free_group_stem(paths: list[Path], stem: str, folder: Path) -> str` | Destination stem for a group per XFER-12. Importable from `core`. |
+| `pick_primary(paths: list[Path]) -> Path \| None` | Primary file of a group per GRP-2 (`PRIMARY_EXTENSIONS`). Importable from `core`. |
+| `file_modify_date(path: Path) -> dict` | META-6 metadata entry from the file's mtime. Importable from `core`. |
 | `get_mount_point(path: str) -> str \| None` | Walks up from the resolved path to the nearest mount point. |
 | `eject_volume(path: str) -> None` | Ejects the volume if it is under `/Volumes/`. |
 
